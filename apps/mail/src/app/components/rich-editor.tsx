@@ -203,6 +203,32 @@ function HtmlField({ name }: { name: string }) {
     form.addEventListener("formdata", fill);
     return () => form.removeEventListener("formdata", fill);
   }, [editor, name]);
+  // The form hears about changes to the text as it does for its other fields (the draft is saved on
+  // them), and can put HTML back in (a copy the browser kept): `composer:set-html` on this field.
+  useEffect(() => {
+    const input = field.current;
+    if (!input) return;
+    const set = (e: Event) => {
+      const html = (e as CustomEvent<string>).detail;
+      editor.update(
+        () => {
+          const nodes = $generateNodesFromDOM(editor, new DOMParser().parseFromString(html, "text/html"));
+          $getRoot().clear().select();
+          $insertNodes(nodes);
+          $setSelection(null);
+        },
+        { discrete: true },
+      );
+    };
+    input.addEventListener("composer:set-html", set);
+    const stop = editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
+      if (dirtyElements.size || dirtyLeaves.size) input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return () => {
+      input.removeEventListener("composer:set-html", set);
+      stop();
+    };
+  }, [editor]);
   return <input ref={field} type="hidden" name={name} />;
 }
 

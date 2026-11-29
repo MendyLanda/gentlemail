@@ -9,6 +9,9 @@ import { Input } from "@/app/components/ui/input";
 import { cn } from "@/lib/utils";
 import { MailFrame } from "@/app/components/mail-frame";
 import { redirect } from "@/app/http";
+import { draftItem } from "@/app/pages/drafts";
+import { ThreadDraft } from "@/app/pages/drafts-views";
+import { threadDrafts } from "@/lib/drafts";
 import { missing } from "@/app/pages/errors";
 import { SPAM_RETENTION_DAYS, spamReasonText as spamReason } from "@/lib/spam";
 import {
@@ -197,6 +200,7 @@ export async function ThreadPage(ri: RequestInfo) {
   const last = msgs[msgs.length - 1];
   const lastIncoming = [...msgs].reverse().find((m) => m.direction === "in") ?? last;
   const back = `/mb/${mailbox.id}/${folder}`;
+  const drafts = await threadDrafts(user, mailbox.id, params.threadId);
   const people = new Set(msgs.map((m) => m.from_addr.toLowerCase())).size;
 
   return (
@@ -230,6 +234,14 @@ export async function ThreadPage(ri: RequestInfo) {
             />
           ))}
         </div>
+
+        {drafts.length > 0 && (
+          <div className="mt-3 flex flex-col gap-3">
+            {drafts.map((d) => (
+              <ThreadDraft key={d.id} mailboxId={mailbox.id} draft={draftItem(d)} />
+            ))}
+          </div>
+        )}
 
         <div className="mt-5 flex flex-wrap gap-2">
           <Button asChild>

@@ -1,4 +1,4 @@
-import { Archive, Inbox, OctagonAlert, PenLine, Send, Settings, Shield, Trash2, Webhook } from "lucide-react";
+import { Archive, FileText, Inbox, OctagonAlert, PenLine, Send, Settings, Shield, Trash2, Webhook } from "lucide-react";
 import type { User } from "@/lib/auth";
 import type { UpdateNews } from "@/lib/updates";
 import { FOLDERS, type Folder, type SwitcherGroup, folderName } from "@/lib/db";
@@ -25,6 +25,8 @@ export type ShellViewProps = {
   mailboxId?: string;
   /** Unread messages per folder of the open mailbox. */
   unread?: Partial<Record<Folder, number>>;
+  /** This person's drafts in the open mailbox. */
+  drafts?: number;
   /** The selected sidebar item: a folder, "settings", "admin", "api" or "security". */
   folder?: string;
   flash?: { msg?: string | null; err?: string | null };
@@ -50,6 +52,7 @@ function NavItem({
   children,
   count,
   strong,
+  countLabel,
   i,
 }: {
   href: string;
@@ -59,6 +62,8 @@ function NavItem({
   count?: number;
   /** Inbox count stands out; other folders get a quiet number. */
   strong?: boolean;
+  /** What the count is, for screen readers (default: unread messages). */
+  countLabel?: string;
   /** Its place in the phone menu's staggered entrance. */
   i?: number;
 }) {
@@ -83,7 +88,7 @@ function NavItem({
             "rounded-sm px-1.5 text-[11px] leading-[18px] font-bold tabular-nums",
             strong ? "bg-lime text-lime-ink" : "bg-sidebar-accent text-sidebar-foreground/80 group-hover:bg-sidebar",
           )}
-          aria-label={t({ id: "shell.unread_count", message: plural(count, { one: "# unread", other: "# unread" }) })}
+          aria-label={countLabel ?? t({ id: "shell.unread_count", message: plural(count, { one: "# unread", other: "# unread" }) })}
         >
           {count}
         </span>
@@ -92,7 +97,7 @@ function NavItem({
   );
 }
 
-export function ShellView({ user, groups, mailboxId, unread = {}, folder, flash, update, bleed, children }: ShellViewProps) {
+export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, folder, flash, update, bleed, children }: ShellViewProps) {
   const all = groups.flatMap((g) => g.mailboxes);
   const current = all.find((m) => m.id === mailboxId) ?? null;
   // Sent mail is never "unread" for you, so it gets no badge.
@@ -147,7 +152,7 @@ export function ShellView({ user, groups, mailboxId, unread = {}, folder, flash,
                 <PenLine className="size-4" /> {t({ id: "shell.new_message", message: "New message" })}
               </a>
               <nav aria-label={t({ id: "shell.folders", message: "Folders" })} className="flex flex-col gap-0.5">
-                {FOLDERS.map((f, n) => (
+                {FOLDERS.map((f, n) => [
                   <NavItem
                     key={f.id}
                     href={`/mb/${current.id}/${f.id}`}
@@ -158,8 +163,22 @@ export function ShellView({ user, groups, mailboxId, unread = {}, folder, flash,
                     i={3 + n}
                   >
                     {folderName(f.id)}
-                  </NavItem>
-                ))}
+                  </NavItem>,
+                  // Drafts come after Sent: they're the writer's own, not a folder of mail.
+                  f.id === "sent" && (
+                    <NavItem
+                      key="drafts"
+                      href={`/mb/${current.id}/drafts`}
+                      active={folder === "drafts"}
+                      icon={FileText}
+                      count={drafts}
+                      countLabel={t({ id: "shell.drafts_count", message: plural(drafts, { one: "# draft", other: "# drafts" }) })}
+                      i={3 + n}
+                    >
+                      {t({ id: "folder.drafts", message: "Drafts" })}
+                    </NavItem>
+                  ),
+                ])}
                 <NavItem href={`/mb/${current.id}/settings`} active={folder === "settings"} icon={Settings} i={3 + FOLDERS.length}>
                   {t({ id: "shell.mailbox_settings", message: "Mailbox settings" })}
                 </NavItem>

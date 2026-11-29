@@ -10,6 +10,12 @@ Everything that changed in GentleMail, newest first. This file is the record of 
 
 ## Unreleased
 
+### Added
+- Drafts. What you write is saved as you write it, and is there when you come back, on any device: closing the tab, reloading, losing the connection or being signed out no longer loses a message. **Drafts** below **Sent** lists yours; a reply being written shows at the end of its conversation, and **Reply** opens it. Files are uploaded when you add them and kept with the draft. Two windows on the same draft never overwrite each other: the second asks which version to keep. Drafts are private to the person writing them. See [Drafts](https://gentlemail.dev/docs/guides/drafts/). ([#DRAFTS](https://github.com/Softwaiz/gentlemail/pull/DRAFTS))
+
+### Upgrading
+- Migration `0012_drafts.sql` (drafts and their files). With the Deploy button's setup it's applied on the push; otherwise run `npx wrangler d1 migrations apply DB --remote` right after deploying. Until then, sending works, but drafts aren't saved. ([#DRAFTS](https://github.com/Softwaiz/gentlemail/pull/DRAFTS))
+
 ## 0.8.1 (2026-11-25)
 
 ### Fixed

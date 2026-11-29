@@ -13,12 +13,14 @@ import { Badge } from "@/app/components/ui/badge";
 import { Input } from "@/app/components/ui/input";
 import { cn } from "@/lib/utils";
 import { missing } from "@/app/pages/errors";
+import { redirect } from "@/app/http";
+import { draftFiles, getDraft, publicFile, threadDrafts } from "@/lib/drafts";
 import type { SenderRule } from "@/lib/spam";
 import { type Mailbox, type MessageRow, getHtmlBody, getMailboxForUser, listAttachments, replyRecipients } from "@/lib/db";
 import { replyIntro } from "@/lib/outbound";
 import { hasSignature, logoUrl, signatureLook } from "@/lib/signature";
 import { signatureBlock } from "@/lib/signature-html";
-import { type Addr, formatAddr, formatBytes, formatDate, htmlToText } from "@/lib/util";
+import { type Addr, formatAddr, formatBytes, formatDate, htmlToText, textToHtml } from "@/lib/util";
 import { t } from "@lingui/core/macro";
 
 async function loadOriginal(mailbox: Mailbox, id: string | null) {
@@ -36,16 +38,30 @@ export async function ComposePage(ri: RequestInfo) {
   const mailbox = await getMailboxForUser(user, params.mailboxId);
   if (!mailbox) return missing(ri, "mailbox");
   const url = new URL(request.url);
-  const replyId = url.searchParams.get("reply");
-  const forwardId = url.searchParams.get("forward");
+  const draftId = url.searchParams.get("draft");
+  const draft = draftId ? await getDraft(user, mailbox.id, draftId) : null;
+  // Sent or discarded since the link was made. Not while the page is drawn again after Send, which
+  // deleted it: the action's own redirect (to Sent, or the conversation) comes next.
+  if (draftId && !draft && !ri.isAction) return redirect(`/mb/${mailbox.id}/drafts`);
+  const replyId = draft ? (draft.mode === "reply" ? draft.original_id : null) : url.searchParams.get("reply");
+  const forwardId = draft ? (draft.mode === "forward" ? draft.original_id : null) : url.searchParams.get("forward");
   const replyAll = url.searchParams.get("all") === "1";
   const original = await loadOriginal(mailbox, replyId ?? forwardId);
   const mode = original ? (replyId ? "reply" : "forward") : null;
 
+  // Reply opens the reply already being written in this conversation, rather than a second one.
+  if (!draft && original && mode === "reply") {
+    const [existing] = await threadDrafts(user, mailbox.id, original.thread_id);
+    if (existing) return redirect(`/mb/${mailbox.id}/compose?draft=${existing.id}`);
+  }
+
   let to = url.searchParams.get("to") ?? "";
   let cc = "";
+  let bcc = "";
   let subject = "";
-  if (original && mode === "reply") {
+  if (draft) {
+    ({ to_text: to, cc_text: cc, bcc_text: bcc, subject } = draft);
+  } else if (original && mode === "reply") {
     const r = replyRecipients(original, mailbox.address, replyAll);
     to = r.to.map(formatAddr).join(", ");
     cc = r.cc.map(formatAddr).join(", ");
@@ -75,7 +91,18 @@ export async function ComposePage(ri: RequestInfo) {
       />
       <div className="w-full max-w-5xl">
 
-      <ComposeForm discardHref={original ? `/mb/${mailbox.id}/thread/${original.thread_id}?f=${original.folder}` : `/mb/${mailbox.id}/inbox`}>
+      <ComposeForm
+        discardHref={original ? `/mb/${mailbox.id}/thread/${original.thread_id}?f=${original.folder}` : `/mb/${mailbox.id}/inbox`}
+        draft={{
+          userId: user.id,
+          mailboxId: mailbox.id,
+          id: draft?.id ?? null,
+          version: draft?.version ?? null,
+          files: draft ? (await draftFiles(draft.id)).map(publicFile) : [],
+          mode,
+          originalId: original?.id ?? null,
+        }}
+      >
         <input type="hidden" name="mailbox_id" value={mailbox.id} />
         {original && <input type="hidden" name="original" value={original.id} />}
         {mode && <input type="hidden" name="mode" value={mode} />}
@@ -94,18 +121,18 @@ export async function ComposePage(ri: RequestInfo) {
           <input name="cc" defaultValue={cc} className={fieldCls} />
         </ComposeRow>
         <ComposeRow label={t({ id: "composer.bcc", message: "Bcc" })}>
-          <input name="bcc" className={fieldCls} />
+          <input name="bcc" defaultValue={bcc} className={fieldCls} />
         </ComposeRow>
         <ComposeRow label={t({ id: "composer.subject", message: "Subject" })}>
           <input name="subject" defaultValue={subject} className={cn(fieldCls, "font-medium")} />
         </ComposeRow>
 
-        <RichEditor autoFocus={!!to} />
+        <RichEditor autoFocus={!!to} initialHtml={draft ? draft.html || (draft.body && textToHtml(draft.body)) || undefined : undefined} />
 
         {hasSignature(mailbox) && (
           <div className="border-t border-dashed px-5 py-3">
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox name="signature" defaultChecked /> {t({ id: "composer.add_signature", message: "Add signature" })}
+              <Checkbox name="signature" defaultChecked={draft ? !!draft.signature : true} /> {t({ id: "composer.add_signature", message: "Add signature" })}
             </label>
             <div className="signature-view mt-3 overflow-x-auto" dangerouslySetInnerHTML={{ __html: signatureBlock(signatureLook(mailbox, logoUrl(mailbox))) }} />
           </div>
