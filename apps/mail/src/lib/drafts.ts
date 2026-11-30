@@ -21,6 +21,7 @@ export type DraftRow = {
   version: number;
   created_at: number;
   updated_at: number;
+  deleted_at: number | null;
 };
 
 export type DraftFile = { id: string; filename: string; content_type: string; size: number };
@@ -32,23 +33,25 @@ export const DRAFT_FILES_LIMIT = 25 * 1024 * 1024;
 export const DRAFT_FILES_MAX = 32;
 /** Uploads that no draft holds are deleted this long after they were made. */
 export const ORPHAN_AFTER_MS = 24 * 3600_000;
+/** A draft deleted from the list can be brought back (Undo) until it's removed for good, this long after. */
+export const DELETED_KEPT_MS = 10 * 60_000;
 
 /** One of this person's drafts in this mailbox, or null. The caller has checked the mailbox. */
 export function getDraft(user: User, mailboxId: string, id: string) {
-  return env.DB.prepare("SELECT * FROM drafts WHERE id = ? AND mailbox_id = ? AND user_id = ?")
+  return env.DB.prepare("SELECT * FROM drafts WHERE id = ? AND mailbox_id = ? AND user_id = ? AND deleted_at IS NULL")
     .bind(id, mailboxId, user.id)
     .first<DraftRow>();
 }
 
 export async function listDrafts(user: User, mailboxId: string): Promise<DraftRow[]> {
-  const { results } = await env.DB.prepare("SELECT * FROM drafts WHERE mailbox_id = ? AND user_id = ? ORDER BY updated_at DESC LIMIT 200")
+  const { results } = await env.DB.prepare("SELECT * FROM drafts WHERE mailbox_id = ? AND user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200")
     .bind(mailboxId, user.id)
     .all<DraftRow>();
   return results;
 }
 
 export async function countDrafts(user: User, mailboxId: string): Promise<number> {
-  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM drafts WHERE mailbox_id = ? AND user_id = ?")
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM drafts WHERE mailbox_id = ? AND user_id = ? AND deleted_at IS NULL")
     .bind(mailboxId, user.id)
     .first<{ n: number }>();
   return row?.n ?? 0;
@@ -57,7 +60,7 @@ export async function countDrafts(user: User, mailboxId: string): Promise<number
 /** This person's draft replies in a conversation, newest first. */
 export async function threadDrafts(user: User, mailboxId: string, threadId: string): Promise<DraftRow[]> {
   const { results } = await env.DB.prepare(
-    "SELECT * FROM drafts WHERE mailbox_id = ? AND thread_id = ? AND user_id = ? ORDER BY updated_at DESC",
+    "SELECT * FROM drafts WHERE mailbox_id = ? AND thread_id = ? AND user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC",
   )
     .bind(mailboxId, threadId, user.id)
     .all<DraftRow>();
@@ -84,6 +87,15 @@ export async function deleteDraft(draft: Pick<DraftRow, "id">) {
 
 export async function deleteStored(keys: string[]) {
   for (const part of chunks(keys, 1000)) await env.MAIL_BUCKET.delete(part);
+}
+
+/** Every minute: removes for good, with their files, drafts deleted from the list a while ago. */
+export async function purgeDeletedDrafts(at = Date.now(), max = 100) {
+  const { results } = await env.DB.prepare("SELECT id FROM drafts WHERE deleted_at IS NOT NULL AND deleted_at < ? LIMIT ?")
+    .bind(at - DELETED_KEPT_MS, max)
+    .all<{ id: string }>();
+  for (const d of results) await deleteDraft(d);
+  return results.length;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { Paperclip, Reply, Forward } from "lucide-react";
+import { DraftsList, ThreadDraft } from "@/app/components/drafts-list";
 import { t, plural } from "@lingui/core/macro";
 
 export type DraftItem = {
@@ -35,52 +35,10 @@ export function DraftsView({ mailboxId, address, items }: { mailboxId: string; a
           </div>
         </div>
       ) : (
-        <ul className="divide-y">
-          {items.map((d) => (
-            <li key={d.id} className="relative hover:bg-accent/40">
-              <a
-                href={`/mb/${mailboxId}/compose?draft=${d.id}`}
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 md:grid-cols-[minmax(140px,220px)_minmax(0,1fr)_auto] md:px-6"
-              >
-                <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                  <span className="shrink-0 text-xs font-semibold text-destructive">{t({ id: "drafts.label", message: "Draft" })}</span>
-                  <span className="truncate">{d.to || t({ id: "drafts.no_recipient", message: "(no recipient)" })}</span>
-                </span>
-                <span className="col-span-2 row-start-2 flex min-w-0 items-center gap-1.5 truncate md:col-span-1 md:row-start-auto">
-                  {d.mode === "reply" && <Reply className="size-3.5 shrink-0 text-muted-foreground" aria-label={t({ id: "drafts.is_reply", message: "Reply" })} />}
-                  {d.mode === "forward" && <Forward className="size-3.5 shrink-0 text-muted-foreground" aria-label={t({ id: "drafts.is_forward", message: "Forward" })} />}
-                  <span className="truncate">
-                    <span className="font-medium">{d.subject || t({ id: "common.no_subject", message: "(no subject)" })}</span>
-                    {d.snippet && <span className="ml-2 text-muted-foreground">{d.snippet}</span>}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2 justify-self-end text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                  {d.files > 0 && <Paperclip className="size-3.5" aria-label={t({ id: "list.has_attachments", message: "Has attachments" })} />}
-                  <time>{d.date}</time>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <DraftsList mailboxId={mailboxId} items={items} />
       )}
     </>
   );
 }
 
-/** A draft reply at the end of its conversation. */
-export function ThreadDraft({ mailboxId, draft }: { mailboxId: string; draft: DraftItem }) {
-  return (
-    <a
-      href={`/mb/${mailboxId}/compose?draft=${draft.id}`}
-      className="block rounded-lg border border-dashed bg-card px-5 py-4 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-violet"
-    >
-      <div className="flex items-center gap-2 text-sm">
-        <span className="font-semibold text-destructive">{t({ id: "drafts.label", message: "Draft" })}</span>
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">{draft.to}</span>
-        <time className="text-xs text-muted-foreground tabular-nums">{draft.date}</time>
-      </div>
-      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{draft.snippet || t({ id: "drafts.nothing_written", message: "Nothing written yet." })}</p>
-      <p className="mt-2 text-sm font-medium">{t({ id: "drafts.continue", message: "Continue writing" })}</p>
-    </a>
-  );
-}
+export { ThreadDraft };

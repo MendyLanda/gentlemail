@@ -244,3 +244,43 @@ describe("sending", () => {
     assert.ok(await db.prepare("SELECT id FROM drafts WHERE id = ?").bind(a.id).first());
   });
 });
+
+describe("deleting from the list", () => {
+  const del = (ids, session = S1, path = "/mb/mb1/drafts") => call("deleteDrafts", [{ mailboxId: "mb1", ids }], session, path);
+  const undo = (ids, session = S1) => call("restoreDrafts", [{ mailboxId: "mb1", ids }], session, "/mb/mb1/drafts");
+  const purgeAt = async (ms) => (await mf.getWorker()).scheduled({ cron: "* * * * *", scheduledTime: new Date(ms) });
+
+  test("several drafts are hidden at once, and Undo brings them back", async () => {
+    const a = await save({ subject: "delete a" });
+    const b = await upload(null, [["b.txt", "b"]]);
+    const r = await del([a.id, b.id]);
+    assert.deepEqual([...r.ids].sort(), [a.id, b.id].sort());
+    // Hidden everywhere: saving to it, adding files, opening it.
+    assert.equal((await save({ subject: "again" }, { id: a.id, version: a.version })).status, "gone");
+    assert.equal((await upload(b.id, [["c.txt", "c"]])).status, "gone");
+    const page = await request(`/mb/mb1/drafts`, { headers: { Cookie: `kb_session=${S1}` } });
+    assert.ok(!(await page.text()).includes("delete a"));
+    const back = await undo([a.id, b.id]);
+    assert.equal(back.ids.length, 2);
+    assert.equal((await save({ subject: "kept" }, { id: a.id, version: a.version })).status, "saved");
+    assert.equal((await stored()).filter((k) => k.includes(b.id)).length, 1, "its file is still there");
+  });
+
+  test("only the writer's own drafts, in a mailbox they can open", async () => {
+    const a = await save({ subject: "mine" });
+    assert.deepEqual((await del([a.id], S2)).ids, [], "another member deletes nothing");
+    assert.equal((await del([a.id], S3, "/account/security")).ok, false, "someone without the mailbox is refused");
+    assert.ok(await db.prepare("SELECT id FROM drafts WHERE id = ? AND deleted_at IS NULL").bind(a.id).first());
+  });
+
+  test("removed for good with its files a few minutes later, and Undo can't bring it back then", async () => {
+    const a = await upload(null, [["late.txt", "late"]]);
+    await del([a.id]);
+    await purgeAt(Date.now() + 60e3);
+    assert.ok(await db.prepare("SELECT id FROM drafts WHERE id = ?").bind(a.id).first(), "kept for a while");
+    await purgeAt(Date.now() + 11 * 60e3);
+    assert.equal(await db.prepare("SELECT id FROM drafts WHERE id = ?").bind(a.id).first(), null);
+    assert.equal((await stored()).filter((k) => k.includes(a.id)).length, 0);
+    assert.deepEqual((await undo([a.id])).ids, []);
+  });
+});

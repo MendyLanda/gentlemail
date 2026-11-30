@@ -24,13 +24,13 @@ msgid "settings.preview_message"
 msgstr "…votre message"
 
 #. js-lingui-explicit-id
-#: src/app/pages/drafts-views.tsx:47
+#: src/app/components/drafts-list.tsx:173
 msgid "drafts.no_recipient"
 msgstr "(aucun destinataire)"
 
 #. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:179
 #: src/app/components/message-list.tsx:154
-#: src/app/pages/drafts-views.tsx:53
 #: src/app/pages/mailbox.tsx:213
 msgid "common.no_subject"
 msgstr "(sans objet)"
@@ -94,6 +94,7 @@ msgstr "{0, plural, one {# message} other {# messages}}"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: selected.size
+#: src/app/components/drafts-list.tsx:128
 #: src/app/components/message-list.tsx:92
 msgid "list.selected"
 msgstr "{0, plural, one {# sélectionnée} other {# sélectionnées}}"
@@ -121,6 +122,12 @@ msgstr "{0, plural, one {#+ conversation} other {#+ conversations}}"
 #: src/app/pages/domains.tsx:233
 msgid "domains.delete_mailboxes_first"
 msgstr "{0, plural, one {Supprimez d'abord sa boîte mail.} other {Supprimez d'abord ses # boîtes mail.}}"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: done.length
+#: src/app/components/drafts-list.tsx:41
+msgid "drafts.deleted"
+msgstr "{0, plural, one {Brouillon supprimé} other {# brouillons supprimés}}"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: text(form, "name")
@@ -273,7 +280,7 @@ msgid "drafts.file_missing"
 msgstr "Un fichier de ce brouillon est illisible. Retirez-le et ajoutez-le à nouveau."
 
 #. js-lingui-explicit-id
-#: src/app/actions/drafts.ts:200
+#: src/app/actions/drafts.ts:202
 #: src/app/actions/mail.ts:30
 msgid "errors.max_files"
 msgstr "Un message peut contenir au plus 32 fichiers, images comprises."
@@ -393,7 +400,7 @@ msgid "signature.logo_add"
 msgstr "Ajouter un logo"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:134
+#: src/app/pages/compose.tsx:135
 msgid "composer.add_signature"
 msgstr "Ajouter la signature"
 
@@ -601,7 +608,7 @@ msgid "drafts.files"
 msgstr "Fichiers joints"
 
 #. js-lingui-explicit-id
-#: src/app/actions/drafts.ts:198
+#: src/app/actions/drafts.ts:200
 #: src/app/actions/mail.ts:168
 #: src/app/components/compose-form.tsx:251
 msgid "errors.attachments_limit"
@@ -619,7 +626,7 @@ msgid "developers.http_intro"
 msgstr "URL de base <0>{base}/api/v1</0>. Envoyez la clé comme jeton Bearer."
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:122
+#: src/app/pages/compose.tsx:123
 msgid "composer.bcc"
 msgstr "Cci"
 
@@ -629,7 +636,7 @@ msgid "updates.steps"
 msgstr "Avant de mettre à jour"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:191
+#: src/app/pages/compose.tsx:192
 msgid "settings.blocked"
 msgstr "Expéditeurs bloqués"
 
@@ -669,7 +676,7 @@ msgid "keys.cancel"
 msgstr "Annuler"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:119
+#: src/app/pages/compose.tsx:120
 msgid "composer.cc"
 msgstr "Cc"
 
@@ -766,7 +773,7 @@ msgid "security.continue"
 msgstr "Reprendre là où vous étiez"
 
 #. js-lingui-explicit-id
-#: src/app/pages/drafts-views.tsx:83
+#: src/app/components/drafts-list.tsx:250
 msgid "drafts.continue"
 msgstr "Continuer à écrire"
 
@@ -823,6 +830,12 @@ msgid "menu.theme_dark"
 msgstr "Sombre"
 
 #. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:132
+#: src/app/components/drafts-list.tsx:136
+msgid "drafts.delete_selected"
+msgstr "Supprimer"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: mailbox.address
 #: src/app/pages/admin.tsx:445
 msgid "admin.delete_address"
@@ -833,6 +846,11 @@ msgstr "Supprimer {0}"
 #: src/app/pages/admin.tsx:446
 msgid "admin.delete_title"
 msgstr "Supprimer {0} définitivement ?"
+
+#. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:203
+msgid "drafts.delete"
+msgstr "Supprimer le brouillon"
 
 #. js-lingui-explicit-id
 #: src/app/pages/admin.tsx:448
@@ -981,8 +999,8 @@ msgid "mfa.save_first"
 msgstr "Téléchargez-les ou copiez-les d'abord"
 
 #. js-lingui-explicit-id
-#: src/app/pages/drafts-views.tsx:46
-#: src/app/pages/drafts-views.tsx:78
+#: src/app/components/drafts-list.tsx:172
+#: src/app/components/drafts-list.tsx:245
 msgid "drafts.label"
 msgstr "Brouillon"
 
@@ -1101,14 +1119,9 @@ msgid "editor.formatting"
 msgstr "Mise en forme"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:87
+#: src/app/pages/compose.tsx:88
 msgid "composer.title_forward"
 msgstr "Transférer"
-
-#. js-lingui-explicit-id
-#: src/app/pages/drafts-views.tsx:51
-msgid "drafts.is_forward"
-msgstr "Transfert"
 
 #. js-lingui-explicit-id
 #: src/app/pages/mailbox.tsx:259
@@ -1117,13 +1130,18 @@ msgid "thread.forward"
 msgstr "Transférer"
 
 #. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:177
+msgid "drafts.is_forward"
+msgstr "Transfert"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: original.from_name || original.from_addr
-#: src/app/pages/compose.tsx:145
+#: src/app/pages/compose.tsx:146
 msgid "composer.quote_forward"
 msgstr "Message transféré de {0}, ajouté sous votre texte"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:110
+#: src/app/pages/compose.tsx:111
 msgid "composer.from"
 msgstr "De"
 
@@ -1189,8 +1207,8 @@ msgid "developers.docs_more"
 msgstr "Pour aller plus loin dans la documentation :"
 
 #. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:184
 #: src/app/components/message-list.tsx:158
-#: src/app/pages/drafts-views.tsx:58
 msgid "list.has_attachments"
 msgstr "Contient des pièces jointes"
 
@@ -1454,7 +1472,7 @@ msgid "admin.mailbox_saved"
 msgstr "Boîte mail enregistrée."
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:205
+#: src/app/pages/compose.tsx:206
 msgid "settings.title"
 msgstr "Réglages de la boîte mail"
 
@@ -1611,7 +1629,7 @@ msgid "keys.name"
 msgstr "Nom"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:207
+#: src/app/pages/compose.tsx:208
 msgid "settings.name_signature"
 msgstr "Nom et signature"
 
@@ -1621,7 +1639,7 @@ msgid "admin.name_before"
 msgstr "Nom avant le @"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:117
+#: src/app/pages/compose.tsx:118
 msgid "composer.to_placeholder"
 msgstr "nom@exemple.com, …"
 
@@ -1666,7 +1684,7 @@ msgid "admin.new_mailbox"
 msgstr "Nouvelle boîte mail"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:88
+#: src/app/pages/compose.tsx:89
 msgid "composer.title_new"
 msgstr "Nouveau message"
 
@@ -1817,12 +1835,12 @@ msgid "list.nobody"
 msgstr "personne"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:193
+#: src/app/pages/compose.tsx:194
 msgid "settings.blocked_none"
 msgstr "Personne n'est bloqué."
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:199
+#: src/app/pages/compose.tsx:200
 msgid "settings.trusted_none"
 msgstr "Personne n'est encore approuvé."
 
@@ -1875,7 +1893,7 @@ msgid "developers.nothing_sent_yet_use"
 msgstr "Rien d'envoyé pour l'instant. Utilisez « Envoyer un événement de test » pour essayer votre récepteur."
 
 #. js-lingui-explicit-id
-#: src/app/pages/drafts-views.tsx:82
+#: src/app/components/drafts-list.tsx:249
 msgid "drafts.nothing_written"
 msgstr "Rien d'écrit pour l'instant."
 
@@ -2178,7 +2196,7 @@ msgid "admin.recipients_see_next_address"
 msgstr "Les destinataires le voient à côté de l'adresse."
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:210
+#: src/app/pages/compose.tsx:211
 msgid "settings.sender_name_hint"
 msgstr "Les destinataires le voient à côté de l'adresse."
 
@@ -2203,7 +2221,7 @@ msgid "admin.remove"
 msgstr "Retirer"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:231
+#: src/app/pages/compose.tsx:232
 msgid "common.remove"
 msgstr "Retirer"
 
@@ -2269,20 +2287,20 @@ msgid "signature.logo_replace"
 msgstr "Remplacer le logo"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:85
+#: src/app/pages/compose.tsx:86
 msgid "composer.title_reply"
 msgstr "Répondre"
-
-#. js-lingui-explicit-id
-#: src/app/pages/drafts-views.tsx:50
-msgid "drafts.is_reply"
-msgstr "Réponse"
 
 #. js-lingui-explicit-id
 #: src/app/pages/mailbox.tsx:249
 #: src/app/pages/mailbox.tsx:383
 msgid "thread.reply"
 msgstr "Répondre"
+
+#. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:176
+msgid "drafts.is_reply"
+msgstr "Réponse"
 
 #. js-lingui-explicit-id
 #: src/app/pages/mailbox.tsx:254
@@ -2373,7 +2391,7 @@ msgstr "Comme l'appareil"
 
 #. js-lingui-explicit-id
 #: src/app/components/rich-editor.tsx:708
-#: src/app/pages/compose.tsx:208
+#: src/app/pages/compose.tsx:209
 msgid "common.save"
 msgstr "Enregistrer"
 
@@ -2455,12 +2473,19 @@ msgid "menu.security"
 msgstr "Sécurité"
 
 #. js-lingui-explicit-id
+#. placeholder {0}: d.subject || d.to || "draft"
+#: src/app/components/drafts-list.tsx:165
+msgid "drafts.select_one"
+msgstr "Sélectionner {0}"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: i.subject
 #: src/app/components/message-list.tsx:132
 msgid "list.select_one"
 msgstr "Sélectionner {0}"
 
 #. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:120
 #: src/app/components/message-list.tsx:85
 msgid "list.select_all"
 msgstr "Tout sélectionner"
@@ -2474,6 +2499,11 @@ msgstr "Sélectionnez au moins une conversation."
 #: src/app/components/message-list.tsx:89
 msgid "list.select_hint"
 msgstr "Sélectionnez des conversations pour agir sur plusieurs à la fois"
+
+#. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:125
+msgid "drafts.select_hint"
+msgstr "Sélectionnez des brouillons pour en supprimer plusieurs à la fois"
 
 #. js-lingui-explicit-id
 #: src/app/components/access-summary.tsx:42
@@ -2508,7 +2538,7 @@ msgid "admin.sender_name"
 msgstr "Nom de l'expéditeur"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:210
+#: src/app/pages/compose.tsx:211
 msgid "settings.sender_name"
 msgstr "Nom de l'expéditeur"
 
@@ -2724,7 +2754,7 @@ msgid "editor.strikethrough"
 msgstr "Barré"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:125
+#: src/app/pages/compose.tsx:126
 msgid "composer.subject"
 msgstr "Objet"
 
@@ -2774,6 +2804,7 @@ msgid "mfa.mismatch"
 msgstr "Ce code ne correspond pas. Utilisez le code le plus récent de votre application."
 
 #. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:17
 #: src/app/components/message-list.tsx:67
 #: src/app/components/thread-actions.tsx:22
 #: src/app/components/user-menu.tsx:35
@@ -2888,12 +2919,12 @@ msgid "admin.url_must_start_https"
 msgstr "L'URL doit commencer par https://."
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:198
+#: src/app/pages/compose.tsx:199
 msgid "settings.trusted_body"
 msgstr "Leur courrier arrive toujours dans la boîte de réception. Ajoutés quand vous indiquez qu'une conversation n'est pas du spam."
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:192
+#: src/app/pages/compose.tsx:193
 msgid "settings.blocked_body"
 msgstr "Leur courrier va directement dans les spams. Ajoutés quand vous signalez une conversation comme spam."
 
@@ -2980,7 +3011,7 @@ msgid "admin.mailbox_no_longer_exists"
 msgstr "Cette boîte mail n'existe plus."
 
 #. js-lingui-explicit-id
-#: src/app/actions/drafts.ts:42
+#: src/app/actions/drafts.ts:43
 msgid "drafts.too_long"
 msgstr "Ce message est trop long pour être enregistré."
 
@@ -3041,7 +3072,7 @@ msgid "mfa.key_hint"
 msgstr "Basée sur l'heure, 6 chiffres. Sur un téléphone, vous pouvez aussi <0>l'ouvrir dans votre application</0>."
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:116
+#: src/app/pages/compose.tsx:117
 msgid "composer.to"
 msgstr "À"
 
@@ -3075,7 +3106,7 @@ msgid "action.trash"
 msgstr "Corbeille"
 
 #. js-lingui-explicit-id
-#: src/app/pages/compose.tsx:197
+#: src/app/pages/compose.tsx:198
 msgid "settings.trusted"
 msgstr "Expéditeurs approuvés"
 
@@ -3177,6 +3208,11 @@ msgstr "Saisissez l'adresse exacte pour confirmer."
 #: src/app/components/rich-editor.tsx:413
 msgid "editor.underline"
 msgstr "Souligné"
+
+#. js-lingui-explicit-id
+#: src/app/components/drafts-list.tsx:44
+msgid "common.undo"
+msgstr "Annuler"
 
 #. js-lingui-explicit-id
 #: src/app/pages/domains.tsx:124

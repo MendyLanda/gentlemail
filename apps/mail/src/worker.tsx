@@ -1,4 +1,4 @@
-import { purgeOrphanDraftFiles } from "@/lib/drafts";
+import { purgeDeletedDrafts, purgeOrphanDraftFiles } from "@/lib/drafts";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { render, route } from "rwsdk/router";
 import { defineApp, requestInfo, type RequestInfo } from "rwsdk/worker";
@@ -156,6 +156,7 @@ export default class MailWorker extends WorkerEntrypoint<Env> {
   /** Cron (every minute): retry due webhook deliveries; once an hour, purge old spam, uploads no draft holds and expired sign-in tokens, and once a day look for a new GentleMail. */
   async scheduled(controller: ScheduledController) {
     await retryDueDeliveries();
+    await purgeDeletedDrafts(controller.scheduledTime);
     if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
       await purgeOldSpam();
       await purgeOrphanDraftFiles(controller.scheduledTime);

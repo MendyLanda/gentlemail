@@ -31,3 +31,13 @@ export const discardDraft = async (): Promise<DraftResult> => {
   console.info("[fake] discardDraft");
   return failed(await answer<DraftResult>({ status: "saved", id: null, version: null }));
 };
+
+export const deleteDrafts = async (input: { ids: string[] }) => {
+  console.info("[fake] deleteDrafts", input.ids.length);
+  return answer({ ok: true as const, ids: input.ids });
+};
+
+export const restoreDrafts = async (input: { ids: string[] }) => {
+  console.info("[fake] restoreDrafts", input.ids.length);
+  return answer({ ok: true as const, ids: input.ids });
+};

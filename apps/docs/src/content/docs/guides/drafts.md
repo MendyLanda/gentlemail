@@ -32,7 +32,16 @@ If the same draft is open twice and you write in both, nothing is overwritten. T
 
 Sending removes the draft, and its files go with the message. If sending fails, the draft stays.
 
-**Discard** deletes the draft and its files, after asking when there's something in it. A draft with nothing in it is never kept.
+**Discard**, in the composer, deletes the draft and its files, after asking when there's something in it. A draft with nothing in it is never kept.
+
+## Deleting drafts
+
+You don't need to open a draft to delete it:
+
+- **One**: the trash button on its row in **Drafts** (on a computer it shows when you point at the row), or on the draft at the end of its conversation.
+- **Several**: tick their boxes, or the box at the top to select them all, then **Delete**.
+
+A notice says the draft is deleted, with **Undo** for a few seconds. After that, the draft and its files are removed for good a few minutes later.
 
 ## Who sees them
 

@@ -16,7 +16,7 @@ import {
   getDraft,
   publicFile,
 } from "@/lib/drafts";
-import { byteLength, newId, now } from "@/lib/util";
+import { byteLength, chunks, newId, now } from "@/lib/util";
 import { t } from "@lingui/core/macro";
 
 /*
@@ -38,7 +38,8 @@ export type DraftResult =
 
 type Where = { mailboxId: string; id: string | null; mode: string | null; originalId: string | null };
 
-const noAccess = (): DraftResult => ({ status: "error", error: t({ id: "errors.no_mailbox_access", message: "You don't have access to this mailbox." }) });
+const noAccessText = () => t({ id: "errors.no_mailbox_access", message: "You don't have access to this mailbox." });
+const noAccess = (): DraftResult => ({ status: "error", error: noAccessText() });
 const tooLong = (): DraftResult => ({ status: "error", error: t({ id: "drafts.too_long", message: "This message is too long to be saved." }) });
 
 const fieldsOf = (d: DraftRow): DraftFields => ({
@@ -86,6 +87,7 @@ async function createDraft(userId: string, mailboxId: string, w: Where): Promise
     version: 1,
     created_at: ts,
     updated_at: ts,
+    deleted_at: null,
   };
   await env.DB.prepare(
     `INSERT INTO drafts (id, mailbox_id, user_id, mode, original_id, thread_id, version, created_at, updated_at)
@@ -153,7 +155,7 @@ export const saveDraft = serverQuery([
     const res = await env.DB.prepare(
       `UPDATE drafts SET to_text = ?, cc_text = ?, bcc_text = ?, subject = ?, html = ?, body = ?, signature = ?,
          version = version + 1, updated_at = ?
-       WHERE id = ? AND user_id = ? ${input.force ? "" : "AND version = ?"}`,
+       WHERE id = ? AND user_id = ? AND deleted_at IS NULL ${input.force ? "" : "AND version = ?"}`,
     )
       .bind(
         fields.to,
@@ -250,4 +252,39 @@ export const discardDraft = serverQuery([
     if (found.draft) await deleteDraft(found.draft);
     return { status: "saved", id: null, version: null };
   },
+], { method: "POST" });
+
+export type DeleteResult = { ok: true; ids: string[] } | { ok: false; error: string };
+
+/** Marks the writer's own drafts in a mailbox, among `ids`, as `deleted` (a time) or not (null). Returns those changed. */
+async function markDeleted(mailboxId: string, ids: string[], deleted: number | null): Promise<DeleteResult> {
+  const user = requestInfo.ctx.user!;
+  const mailbox = await getMailboxForUser(user, mailboxId);
+  if (!mailbox) return { ok: false, error: noAccessText() };
+  const changed: string[] = [];
+  for (const part of chunks([...new Set(ids.map(String))].slice(0, 500), 90)) {
+    const { results } = await env.DB.prepare(
+      `UPDATE drafts SET deleted_at = ? WHERE mailbox_id = ? AND user_id = ? AND deleted_at IS ${deleted === null ? "NOT NULL" : "NULL"}
+         AND id IN (${part.map(() => "?").join(",")}) RETURNING id`,
+    )
+      .bind(deleted, mailbox.id, user.id, ...part)
+      .all<{ id: string }>();
+    changed.push(...results.map((r) => r.id));
+  }
+  return { ok: true, ids: changed };
+}
+
+/**
+ * Deletes drafts from the list without opening them. They're hidden at once and removed for good,
+ * with their files, a few minutes later, so Undo can bring them back meanwhile.
+ */
+export const deleteDrafts = serverQuery([
+  signedIn,
+  async (input: { mailboxId: string; ids: string[] }): Promise<DeleteResult> => markDeleted(input.mailboxId, input.ids, now()),
+], { method: "POST" });
+
+/** Undo: brings back drafts deleted from the list, if they're not removed for good yet. */
+export const restoreDrafts = serverQuery([
+  signedIn,
+  async (input: { mailboxId: string; ids: string[] }): Promise<DeleteResult> => markDeleted(input.mailboxId, input.ids, null),
 ], { method: "POST" });
