@@ -2,6 +2,7 @@
 
 import { Hint } from "@/app/components/ui/tooltip";
 import { ChevronDown, Maximize2, Minimize2, PenLine, X } from "lucide-react";
+import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { navigate } from "rwsdk/client";
 import { toast } from "sonner";
@@ -96,6 +97,11 @@ function fitKeeping(panels: DockPanel[], keep?: string) {
 }
 const fit = (panels: DockPanel[]) => fitKeeping(panels, panels.findLast((p) => !p.minimized)?.key);
 
+/** Where New message was last tapped, so the phone sheet can grow out of it. */
+let origin: { rect: DOMRect; at: number } | null = null;
+// Read, not taken: React may run a state initializer twice. It's only fresh for a moment anyway.
+const recentOrigin = () => (origin && Date.now() - origin.at < 500 ? origin.rect : null);
+
 export const dock = {
   /** Opens a message in a panel: a draft already open comes forward instead of opening twice. */
   open(mailboxId: string, open: ComposerOpen = {}) {
@@ -174,9 +180,14 @@ export function ComposeDock({ userId }: { userId: string }) {
         role="region"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-row-reverse items-end gap-3 md:right-6 md:left-auto"
       >
-        {s.panels.map((p) => (
-          <Panel key={p.key} panel={p} userId={userId} />
-        ))}
+        {/* Panels leave with their own motion before they're gone; reduced motion keeps only the fades. */}
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence>
+            {s.panels.map((p) => (
+              <Panel key={p.key} panel={p} userId={userId} />
+            ))}
+          </AnimatePresence>
+        </MotionConfig>
       </div>
       <AlertDialog open={!!s.replacing} onOpenChange={(o) => !o && set({ replacing: null })}>
         <AlertDialogContent>
@@ -211,9 +222,10 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
   const [data, setData] = useState<ComposerData | null>(null);
   const [subject, setSubject] = useState("");
   const [saveState, setSaveState] = useState<SaveState>("idle");
-  /** Leaving: closing, sent, or discarded. Sending: stepped aside while it goes. */
-  const [leaving, setLeaving] = useState(false);
+  /** Sending: stepped aside while it goes, still there to come back if it fails. */
   const [sending, setSending] = useState(false);
+  /** On a phone, opened from New message: the sheet grows out of the button (clipped from its shape). */
+  const [from] = useState(() => (phone() && !reducedMotion() ? recentOrigin() : null));
   const api = useRef<ComposerApi | null>(null);
   const titleId = `dock-${panel.key}`;
 
@@ -243,12 +255,8 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Out with its exit motion, then gone. */
-  const leave = () => {
-    if (reducedMotion()) return dock.remove(panel.key);
-    setLeaving(true);
-    setTimeout(() => dock.remove(panel.key), 180);
-  };
+  /** Gone: AnimatePresence plays its exit first. */
+  const leave = () => dock.remove(panel.key);
 
   const close = async () => {
     const id = await api.current?.flush();
@@ -288,8 +296,25 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
     return () => ro.disconnect();
   }, []);
 
+  const ease = [0.2, 0, 0, 1] as const;
+  // Growing out of the button: the clip goes from the button's shape to the whole screen. Once
+  // grown there's no clip at all, which would cut the shadow.
+  const grow = useMotionValue(from ? 0 : 1);
+  const clipPath = useTransform(grow, (g) => {
+    if (!from || g >= 1) return "none";
+    const k = 1 - g;
+    return `inset(${from.top * k}px ${(innerWidth - from.right) * k}px ${(innerHeight - from.bottom) * k}px ${from.left * k}px round ${(from.height / 2) * k}px)`;
+  });
+  useEffect(() => {
+    if (!from) return;
+    const run = animate(grow, 1, { duration: 0.34, ease });
+    return () => run.stop();
+    // Once, as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <section
+    <motion.section
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
@@ -301,19 +326,26 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
         }
       }}
       // Open: as tall as fits. Collapsed: only the header, so the panel slides down to it.
-      style={{ "--header-h": `${headerHeight}px` } as React.CSSProperties}
+      style={{ ["--header-h" as string]: `${headerHeight}px`, clipPath }}
+      initial={from ? false : { opacity: 0, y: 24 }}
+      animate={
+        sending
+          ? { opacity: 0, y: 32, transition: { duration: 0.2, ease }, transitionEnd: { visibility: "hidden" } }
+          : {
+              opacity: 1,
+              y: 0,
+              visibility: "visible",
+              transition: { duration: 0.2, ease },
+            }
+      }
+      exit={{ opacity: 0, y: 32, transition: { duration: 0.18, ease: "easeIn" } }}
       className={cn(
-        "pointer-events-auto flex flex-col overflow-hidden border bg-card shadow-2xl shadow-black/40 transition-[height,transform,opacity] duration-250 ease-out motion-reduce:transition-none",
+        "pointer-events-auto flex flex-col overflow-hidden border bg-card shadow-2xl shadow-black/40 transition-[height] duration-250 ease-out motion-reduce:transition-none",
         "md:w-[540px] md:rounded-t-xl md:border-b-0",
         min ? "h-(--header-h)" : "md:h-[min(644px,calc(100dvh-4rem))]",
         // A phone: the sheet covers the screen; collapsed, its header is a bar along the bottom.
         min ? "max-md:w-full max-md:rounded-t-xl" : "max-md:fixed max-md:inset-0 max-md:w-full max-md:border-0",
-        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 md:motion-safe:slide-in-from-bottom-6",
-        // A phone: the sheet grows out of the bottom right corner, where New message floats.
-        "max-md:origin-bottom-right max-md:motion-safe:zoom-in-50",
-        (leaving || sending) && "pointer-events-none translate-y-8 opacity-0",
-        // Sending: out of sight, still there to come back if it fails.
-        sending && "invisible delay-200",
+        sending && "pointer-events-none",
       )}
     >
       <header
@@ -385,7 +417,7 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
               <ComposerLoading />
             )}
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -431,16 +463,20 @@ export function NewMessageLink({ mailboxId, className, style, children, ...rest 
       data-reload
       className={className}
       style={style}
-      onClick={(e) => {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        dock.open(mailboxId);
-      }}
+      onClick={(e) => openNew(e, mailboxId)}
       {...rest}
     >
       {children}
     </a>
   );
+}
+
+/** A plain click on a New message link opens a panel; the others (new tab, window) go to the page. */
+function openNew(e: React.MouseEvent<HTMLAnchorElement>, mailboxId: string) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  origin = { rect: e.currentTarget.getBoundingClientRect(), at: Date.now() };
+  dock.open(mailboxId);
 }
 
 const NO_PANELS: DockPanel[] = [];
@@ -491,29 +527,48 @@ export function ComposeFab({ mailboxId }: { mailboxId: string }) {
 
   const label = t({ id: "shell.new_message", message: "New message" });
   return (
-    <NewMessageLink
-      mailboxId={mailboxId}
-      aria-label={label}
-      tabIndex={writing ? -1 : undefined}
-      aria-hidden={writing || undefined}
-      style={{ bottom: `calc(${panels.length && !writing ? lift : 0}px + 1rem + env(safe-area-inset-bottom))` }}
-      className={cn(
-        "fixed right-4 z-30 inline-flex h-12 items-center rounded-full bg-lime px-3.5 font-semibold text-lime-ink shadow-lg shadow-black/40 md:hidden",
-        "transition-[bottom,transform,opacity,background-color] duration-200 ease-out hover:bg-[#f0ff5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet active:scale-95 motion-reduce:transition-none",
-        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-75",
-        writing && "pointer-events-none scale-75 opacity-0",
-      )}
-    >
-      <PenLine className="size-5 shrink-0" />
-      <span
-        className={cn(
-          "overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 ease-out motion-reduce:transition-none",
-          compact ? "ml-0 max-w-0 opacity-0" : "mr-1 ml-2 max-w-40 opacity-100",
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {/* Steps aside while a message covers the screen; it grows back out when that one collapses or closes. */}
+        {!writing && (
+          <motion.a
+            href={`/mb/${mailboxId}/compose`}
+            data-reload
+            onClick={(e) => openNew(e, mailboxId)}
+            aria-label={label}
+            // Its width follows the words coming and going; the corners stay round while it does.
+            layout
+            style={{ bottom: `calc(${panels.length ? lift : 0}px + 1rem + env(safe-area-inset-bottom))`, borderRadius: 24 }}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.12 } }}
+            transition={{ type: "spring", bounce: 0.15, duration: 0.35 }}
+            className={cn(
+              "fixed right-4 z-30 inline-flex h-12 items-center bg-lime px-3.5 font-semibold text-lime-ink shadow-lg shadow-black/40 md:hidden",
+              "transition-colors hover:bg-[#f0ff5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet active:scale-95",
+            )}
+          >
+            <motion.span layout="position" className="grid shrink-0 place-items-center">
+              <PenLine className="size-5" />
+            </motion.span>
+            <AnimatePresence initial={false} mode="popLayout">
+              {!compact && (
+                <motion.span
+                  key="label"
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: { delay: 0.08, duration: 0.15 } }}
+                  exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                  className="mr-1 ml-2 whitespace-nowrap"
+                >
+                  {label}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.a>
         )}
-      >
-        {label}
-      </span>
-    </NewMessageLink>
+      </AnimatePresence>
+    </MotionConfig>
   );
 }
 
