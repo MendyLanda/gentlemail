@@ -350,6 +350,29 @@ function Toolbar() {
 
   useEffect(() => setMod(/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl+"), []);
 
+  // On a phone the buttons stay on one line that scrolls sideways; the edges fade where more hide.
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ before: false, after: false });
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const measure = () => {
+      const before = el.scrollLeft > 1;
+      const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setMore((m) => (m.before === before && m.after === after ? m : { before, after }));
+    };
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      ro.disconnect();
+    };
+  }, []);
+  const fade = (on: boolean) => (on ? "transparent, black 2rem" : "black, black");
+  const mask = more.before || more.after ? `linear-gradient(to right, ${fade(more.before)}, ${more.after ? "black calc(100% - 2rem), transparent" : "black"})` : undefined;
+
   const format = useCallback((f: TextFormatType) => editor.dispatchCommand(FORMAT_TEXT_COMMAND, f), [editor]);
   const openLink = useCallback(() => editor.dispatchCommand(OPEN_LINK_EDITOR, undefined), [editor]);
 
@@ -429,7 +452,13 @@ function Toolbar() {
   ];
 
   return (
-    <div role="toolbar" aria-label={t({ id: "editor.formatting", message: "Formatting" })} className="flex flex-wrap items-center gap-x-0.5 gap-y-1 border-b px-3 py-1.5">
+    <div
+      ref={row}
+      role="toolbar"
+      aria-label={t({ id: "editor.formatting", message: "Formatting" })}
+      style={{ maskImage: mask, WebkitMaskImage: mask }}
+      className="flex items-center gap-x-0.5 gap-y-1 overflow-x-auto overscroll-x-contain border-b px-3 py-1.5 [scrollbar-width:none] md:flex-wrap md:overflow-x-visible [&::-webkit-scrollbar]:hidden"
+    >
       {groups.map((group, i) => (
         <div key={i} className={cn("flex shrink-0 items-center gap-0.5", i > 0 && "ml-1 border-l pl-1.5")}>
           {group.map(({ icon: Icon, label, keys, active, run }) => (
