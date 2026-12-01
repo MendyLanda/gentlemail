@@ -475,7 +475,11 @@ export function ComposeForm({
       <div className={cn("flex flex-wrap items-center gap-3 border-t bg-muted/40 py-3", variant === "panel" ? "px-3" : "px-5")}>
         <Hint label={t({ id: "composer.attach", message: "Attach files" })}>
         <label
-          className="inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/50"
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/50",
+            // Only the icon in a panel: a circle, like the other icon buttons.
+            variant === "panel" && "size-9 justify-center rounded-full p-0",
+          )}
         >
           <Paperclip className="size-4" />
           <span className={cn(variant === "panel" && "sr-only")}>{t({ id: "composer.attach", message: "Attach files" })}</span>

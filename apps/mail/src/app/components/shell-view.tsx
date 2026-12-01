@@ -127,7 +127,7 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
               <NewMessageLink
                 mailboxId={current.id}
                 aria-label={t({ id: "shell.new_message", message: "New message" })}
-                className="grid size-9 place-items-center rounded-md bg-lime text-lime-ink transition active:scale-95 md:hidden"
+                className="grid size-9 place-items-center rounded-full bg-lime text-lime-ink transition active:scale-95 md:hidden"
               >
                 <PenLine className="size-4" />
               </NewMessageLink>

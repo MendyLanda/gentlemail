@@ -442,7 +442,7 @@ function Toolbar() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={run}
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+                "grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
                 active && "bg-accent text-foreground",
               )}
             >
@@ -710,7 +710,7 @@ function LinkCard({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
           </button>
           {edit.key && (
             <Hint label={t({ id: "editor.remove_link", message: "Remove link" })}>
-            <button type="button" onClick={() => removeLink(edit.key!)} aria-label={t({ id: "editor.remove_link", message: "Remove link" })} className={cn(button, "px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground")}>
+            <button type="button" onClick={() => removeLink(edit.key!)} aria-label={t({ id: "editor.remove_link", message: "Remove link" })} className={cn(button, "size-7 justify-center rounded-full px-0 text-muted-foreground hover:bg-accent hover:text-foreground")}>
               <Unlink className="size-3.5" />
             </button>
             </Hint>
@@ -739,7 +739,7 @@ function LinkCard({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
                 setEdit({ key: view.key, draft: shownUrl(view.url), rect: null });
               }}
               aria-label={t({ id: "editor.edit_link", message: "Edit link" })}
-              className={cn(button, "px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground")}
+              className={cn(button, "size-7 justify-center rounded-full px-0 text-muted-foreground hover:bg-accent hover:text-foreground")}
             >
               <Pencil className="size-3.5" />
             </button>
@@ -749,7 +749,7 @@ function LinkCard({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
               type="button"
               onClick={() => removeLink(view.key)}
               aria-label={t({ id: "editor.remove_link", message: "Remove link" })}
-              className={cn(button, "px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground")}
+              className={cn(button, "size-7 justify-center rounded-full px-0 text-muted-foreground hover:bg-accent hover:text-foreground")}
             >
               <Unlink className="size-3.5" />
             </button>
