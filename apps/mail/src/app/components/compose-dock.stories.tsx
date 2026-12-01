@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { ComposeDock, type DockPanel, NewMessageLink, setDockForStory } from "./compose-dock";
+import { ComposeDock, ComposeFab, type DockPanel, NewMessageLink, setDockForStory } from "./compose-dock";
 
 /*
  * Messages being written, docked at the bottom right over the page. Each story starts from its own
@@ -109,5 +109,44 @@ export const PhoneMinimised: Story = {
     await canvas.findByRole("dialog", { name: "Quarterly report" });
     await userEvent.click(canvas.getByRole("link", { name: "New message" }));
     await expect(await within(canvasElement.ownerDocument.body).findByRole("alertdialog", { name: "Start another message?" })).toBeVisible();
+  },
+};
+
+/** On a phone, New message floats at the bottom right, in reach of a thumb; it opens the sheet. */
+export const PhoneButton: Story = {
+  globals: { viewport: { value: "phone" } },
+  render: (args) => (
+    <>
+      <Page {...args} />
+      <ComposeFab mailboxId="hello" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const doc = within(canvasElement.ownerDocument.body);
+    const fab = doc.getAllByRole("link", { name: "New message" }).find((a) => a.classList.contains("fixed"))!;
+    await expect(fab).toBeVisible();
+    await userEvent.click(fab);
+    await waitFor(() => expect(panels(canvasElement)).toHaveLength(1));
+  },
+};
+
+/** With a message collapsed to its bar, the button sits just above it. */
+export const PhoneButtonAboveBar: Story = {
+  args: { panels: [panel("a", { open: { draftId: "d1" }, draftId: "d1", minimized: true })] },
+  globals: { viewport: { value: "phone" } },
+  render: (args) => (
+    <>
+      <Page {...args} />
+      <ComposeFab mailboxId="hello" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    await within(doc.body).findByRole("dialog", { name: "Quarterly report" });
+    await waitFor(() => {
+      const fab = doc.querySelector<HTMLElement>('a.fixed[aria-label="New message"]')!;
+      const bar = panels(canvasElement)[0];
+      expect(fab.getBoundingClientRect().bottom).toBeLessThanOrEqual(bar.getBoundingClientRect().top);
+    });
   },
 };

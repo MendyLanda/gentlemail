@@ -11,7 +11,7 @@ A message is saved as a draft while you write it: a moment after you stop typing
   - **Collapse** (chevron down): the panel slides down to its header, with the subject. **Open** (chevron up), or a click on the header, brings it back up.
   - **Full screen**: the composer on its own page. **Open in a panel** there brings it back.
   - **Close**: the message is saved and kept in **Drafts**, and a notice offers **Open** to bring it back.
-- Two panels can be open side by side (fewer on a narrow screen): opening another collapses the oldest one. On a phone, a panel covers the screen and collapses to a bar along the bottom; starting another message asks first.
+- Two panels can be open side by side (fewer on a narrow screen): opening another collapses the oldest one. On a phone, **New message** floats at the bottom right of your mail lists (it shrinks to a pencil while you scroll), a message covers the screen and collapses to a bar along the bottom, and starting another message asks first.
 - **Reply**, **Reply all** and **Forward** open under the last message of the conversation, where you're reading.
 - After **Send**, the panel slides away and a notice offers **View message**.
 

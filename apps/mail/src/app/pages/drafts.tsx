@@ -40,7 +40,7 @@ export async function DraftsPage(ri: RequestInfo) {
   const drafts = await listDrafts(user, mailbox.id);
   const files = await fileCounts(drafts.map((d) => d.id));
   return (
-    <Shell user={user} mailboxId={mailbox.id} folder="drafts" bleed>
+    <Shell user={user} mailboxId={mailbox.id} folder="drafts" bleed fab>
       <DraftsView mailboxId={mailbox.id} address={mailbox.address} items={drafts.map((d) => draftItem(d, files.get(d.id)))} />
     </Shell>
   );

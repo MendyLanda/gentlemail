@@ -1,7 +1,7 @@
 "use client";
 
 import { Hint } from "@/app/components/ui/tooltip";
-import { ChevronDown, Maximize2, Minimize2, X } from "lucide-react";
+import { ChevronDown, Maximize2, Minimize2, PenLine, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { navigate } from "rwsdk/client";
 import { toast } from "sonner";
@@ -308,7 +308,9 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
         min ? "h-(--header-h)" : "md:h-[min(644px,calc(100dvh-4rem))]",
         // A phone: the sheet covers the screen; collapsed, its header is a bar along the bottom.
         min ? "max-md:w-full max-md:rounded-t-xl" : "max-md:fixed max-md:inset-0 max-md:w-full max-md:border-0",
-        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-6 motion-safe:duration-200",
+        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 md:motion-safe:slide-in-from-bottom-6",
+        // A phone: the sheet grows out of the bottom right corner, where New message floats.
+        "max-md:origin-bottom-right max-md:motion-safe:zoom-in-50",
         (leaving || sending) && "pointer-events-none translate-y-8 opacity-0",
         // Sending: out of sight, still there to come back if it fails.
         sending && "invisible delay-200",
@@ -438,6 +440,80 @@ export function NewMessageLink({ mailboxId, className, style, children, ...rest 
     >
       {children}
     </a>
+  );
+}
+
+const NO_PANELS: DockPanel[] = [];
+
+/**
+ * Phones: New message floats at the bottom right, in reach of a thumb. A pill with its words; while
+ * the list scrolls down, only the pencil, and the words come back on scrolling up or stopping. It
+ * sits above a collapsed message's bar, and steps aside while a message is open over the screen.
+ */
+export function ComposeFab({ mailboxId }: { mailboxId: string }) {
+  const panels = useSyncExternalStore(subscribe, () => state.panels, () => NO_PANELS);
+  const [compact, setCompact] = useState(false);
+  const [lift, setLift] = useState(0);
+  const writing = panels.some((p) => !p.minimized);
+
+  useEffect(() => {
+    // Where each scrolling box was last: the page, or the list's own box.
+    const last = new WeakMap<Element, number>();
+    let rest: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = (e: Event) => {
+      const el = e.target instanceof Element ? e.target : document.scrollingElement;
+      if (!el) return;
+      const top = el.scrollTop;
+      const before = last.get(el) ?? 0;
+      if (Math.abs(top - before) > 4) {
+        setCompact(top > before && top > 24);
+        last.set(el, top);
+      }
+      clearTimeout(rest);
+      rest = setTimeout(() => setCompact(false), 1200);
+    };
+    // Captured: the list may scroll in its own box rather than the page.
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      clearTimeout(rest);
+    };
+  }, []);
+
+  // Above the collapsed message's bar, however tall it is.
+  useEffect(() => {
+    const region = document.querySelector<HTMLElement>('[aria-label="Messages being written"]');
+    if (!region) return;
+    const ro = new ResizeObserver(() => setLift(region.offsetHeight));
+    ro.observe(region);
+    return () => ro.disconnect();
+  }, [panels.length]);
+
+  const label = t({ id: "shell.new_message", message: "New message" });
+  return (
+    <NewMessageLink
+      mailboxId={mailboxId}
+      aria-label={label}
+      tabIndex={writing ? -1 : undefined}
+      aria-hidden={writing || undefined}
+      style={{ bottom: `calc(${panels.length && !writing ? lift : 0}px + 1rem + env(safe-area-inset-bottom))` }}
+      className={cn(
+        "fixed right-4 z-30 inline-flex h-14 items-center rounded-full bg-lime px-[18px] font-semibold text-lime-ink shadow-lg shadow-black/40 md:hidden",
+        "transition-[bottom,transform,opacity,background-color] duration-200 ease-out hover:bg-[#f0ff5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet active:scale-95 motion-reduce:transition-none",
+        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-75",
+        writing && "pointer-events-none scale-75 opacity-0",
+      )}
+    >
+      <PenLine className="size-5 shrink-0" />
+      <span
+        className={cn(
+          "overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 ease-out motion-reduce:transition-none",
+          compact ? "ml-0 max-w-0 opacity-0" : "ml-2 max-w-40 opacity-100",
+        )}
+      >
+        {label}
+      </span>
+    </NewMessageLink>
   );
 }
 

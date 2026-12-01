@@ -168,7 +168,7 @@ msgstr "{0} MB"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: formatBytes(total)
-#: src/app/components/compose-form.tsx:497
+#: src/app/components/compose-form.tsx:503
 msgid "drafts.files_total"
 msgstr "{0} of 25 MB"
 
@@ -195,12 +195,12 @@ msgid "admin.mailbox_created"
 msgstr "{address} created."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:113
+#: src/app/components/compose-dock.tsx:114
 msgid "dock.made_room"
 msgstr "{closed, plural, one {An older message closed to make room. It's kept in Drafts.} other {# older messages closed to make room. They're kept in Drafts.}}"
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:92
+#: src/app/components/shell-view.tsx:94
 msgid "shell.unread_count"
 msgstr "{count, plural, one {# unread} other {# unread}}"
 
@@ -210,7 +210,7 @@ msgid "domains.active_label"
 msgstr "{d} active"
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:176
+#: src/app/components/shell-view.tsx:167
 msgid "shell.drafts_count"
 msgstr "{drafts, plural, one {# draft} other {# drafts}}"
 
@@ -369,7 +369,7 @@ msgid "common.active"
 msgstr "Active"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:708
+#: src/app/components/rich-editor.tsx:709
 msgid "editor.add"
 msgstr "Add"
 
@@ -395,8 +395,8 @@ msgid "admin.add_domain_2"
 msgstr "Add domain"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:421
-#: src/app/components/rich-editor.tsx:667
+#: src/app/components/rich-editor.tsx:422
+#: src/app/components/rich-editor.tsx:668
 msgid "editor.add_link"
 msgstr "Add link"
 
@@ -426,7 +426,7 @@ msgid "signature.hint"
 msgstr "Added below new messages, replies and forwards, logo included. You can leave it out of any single message."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:461
+#: src/app/components/compose-form.tsx:462
 msgid "drafts.uploading"
 msgstr "Adding…"
 
@@ -455,7 +455,7 @@ msgid "domains.admin"
 msgstr "Admin"
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:198
+#: src/app/components/shell-view.tsx:189
 msgid "shell.admin"
 msgstr "Admin"
 
@@ -557,7 +557,7 @@ msgid "developers.api_webhooks"
 msgstr "API & webhooks"
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:201
+#: src/app/components/shell-view.tsx:192
 msgid "shell.api"
 msgstr "API & webhooks"
 
@@ -605,19 +605,19 @@ msgstr "At least 10 characters."
 
 #. js-lingui-explicit-id
 #: src/app/components/compose-form.tsx:476
-#: src/app/components/compose-form.tsx:480
+#: src/app/components/compose-form.tsx:485
 msgid "composer.attach"
 msgstr "Attach files"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:442
+#: src/app/components/compose-form.tsx:443
 msgid "drafts.files"
 msgstr "Attached files"
 
 #. js-lingui-explicit-id
 #: src/app/actions/drafts.ts:200
 #: src/app/actions/mail.ts:168
-#: src/app/components/compose-form.tsx:325
+#: src/app/components/compose-form.tsx:326
 msgid "errors.attachments_limit"
 msgstr "Attachments are limited to 25 MB in total."
 
@@ -648,12 +648,12 @@ msgid "settings.blocked"
 msgstr "Blocked senders"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:411
+#: src/app/components/rich-editor.tsx:412
 msgid "editor.bold"
 msgstr "Bold"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:422
+#: src/app/components/rich-editor.tsx:423
 msgid "editor.bullets"
 msgstr "Bulleted list"
 
@@ -670,8 +670,8 @@ msgstr "Can't scan it? Choose “Enter a setup key” in the app and type:"
 #. js-lingui-explicit-id
 #: src/app/components/action-form.tsx:166
 #: src/app/components/action-form.tsx:245
-#: src/app/components/compose-dock.tsx:189
-#: src/app/components/compose-form.tsx:526
+#: src/app/components/compose-dock.tsx:190
+#: src/app/components/compose-form.tsx:533
 #: src/app/components/mfa-panel.tsx:188
 #: src/app/pages/oauth.tsx:307
 msgid "common.cancel"
@@ -725,7 +725,7 @@ msgid "switcher.choose"
 msgstr "Choose a mailbox"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:427
+#: src/app/components/rich-editor.tsx:428
 msgid "editor.clear"
 msgstr "Clear formatting"
 
@@ -735,9 +735,9 @@ msgid "common.close"
 msgstr "Close"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:345
-#: src/app/components/thread-reply.tsx:151
-#: src/app/components/thread-reply.tsx:152
+#: src/app/components/compose-dock.tsx:348
+#: src/app/components/thread-reply.tsx:149
+#: src/app/components/thread-reply.tsx:153
 msgid "dock.close"
 msgstr "Close (kept in Drafts)"
 
@@ -752,7 +752,7 @@ msgid "verify.code"
 msgstr "Code"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:425
+#: src/app/components/rich-editor.tsx:426
 msgid "editor.code"
 msgstr "Code"
 
@@ -767,7 +767,7 @@ msgid "mfa.code_or_recovery"
 msgstr "Code from your app, or a recovery code"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:336
+#: src/app/components/compose-dock.tsx:339
 msgid "dock.collapse"
 msgstr "Collapse"
 
@@ -941,15 +941,15 @@ msgid "common.disabled"
 msgstr "Disabled"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:507
 #: src/app/components/compose-form.tsx:508
-#: src/app/components/compose-form.tsx:511
-#: src/app/components/compose-form.tsx:535
+#: src/app/components/compose-form.tsx:514
+#: src/app/components/compose-form.tsx:517
+#: src/app/components/compose-form.tsx:542
 msgid "composer.discard"
 msgstr "Discard"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:520
+#: src/app/components/compose-form.tsx:527
 msgid "drafts.discard_title"
 msgstr "Discard this message?"
 
@@ -1032,7 +1032,7 @@ msgid "drafts.label"
 msgstr "Draft"
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:179
+#: src/app/components/shell-view.tsx:170
 #: src/app/pages/drafts-views.tsx:23
 msgid "folder.drafts"
 msgstr "Drafts"
@@ -1054,10 +1054,10 @@ msgid "keys.edit_access"
 msgstr "Edit access"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:421
-#: src/app/components/rich-editor.tsx:667
-#: src/app/components/rich-editor.tsx:737
-#: src/app/components/rich-editor.tsx:738
+#: src/app/components/rich-editor.tsx:422
+#: src/app/components/rich-editor.tsx:668
+#: src/app/components/rich-editor.tsx:733
+#: src/app/components/rich-editor.tsx:741
 msgid "editor.edit_link"
 msgstr "Edit link"
 
@@ -1131,7 +1131,7 @@ msgid "spam.flagged"
 msgstr "Flagged as spam before it reached us."
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:155
+#: src/app/components/shell-view.tsx:146
 msgid "shell.folders"
 msgstr "Folders"
 
@@ -1141,19 +1141,19 @@ msgid "admin.someone_who_lost_their"
 msgstr "For someone who lost their phone and their recovery codes. Two-step is turned off and they're signed out everywhere; they sign in with their password and set it up again."
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:431
+#: src/app/components/rich-editor.tsx:432
 msgid "editor.formatting"
 msgstr "Formatting"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:275
-#: src/app/components/thread-reply.tsx:146
+#: src/app/components/compose-dock.tsx:276
+#: src/app/components/thread-reply.tsx:147
 #: src/app/pages/compose.tsx:43
 msgid "composer.title_forward"
 msgstr "Forward"
 
 #. js-lingui-explicit-id
-#: src/app/components/thread-reply.tsx:198
+#: src/app/components/thread-reply.tsx:200
 #: src/app/pages/mailbox.tsx:378
 msgid "thread.forward"
 msgstr "Forward"
@@ -1180,7 +1180,7 @@ msgid "updates.how_clone"
 msgstr "From your copy of the repository (a clone or a fork):"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:342
+#: src/app/components/compose-dock.tsx:345
 msgid "dock.expand"
 msgstr "Full screen"
 
@@ -1278,7 +1278,7 @@ msgid "updates.how"
 msgstr "How to update"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:699
+#: src/app/components/rich-editor.tsx:700
 msgid "editor.link_placeholder"
 msgstr "https://… or name@example.com"
 
@@ -1349,7 +1349,7 @@ msgid "connections.disconnect_body"
 msgstr "It is refused from its next request. To use it again, connect it again and sign in."
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:412
+#: src/app/components/rich-editor.tsx:413
 msgid "editor.italic"
 msgstr "Italic"
 
@@ -1359,8 +1359,8 @@ msgid "code.sdk"
 msgstr "JavaScript SDK"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:257
-#: src/app/components/thread-reply.tsx:130
+#: src/app/components/compose-dock.tsx:258
+#: src/app/components/thread-reply.tsx:131
 msgid "dock.kept"
 msgstr "Kept in Drafts"
 
@@ -1427,7 +1427,7 @@ msgid "signature.line"
 msgstr "Line above the signature"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:700
+#: src/app/components/rich-editor.tsx:701
 msgid "editor.link_address"
 msgstr "Link address"
 
@@ -1517,7 +1517,7 @@ msgid "settings.title"
 msgstr "Mailbox settings"
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:184
+#: src/app/components/shell-view.tsx:175
 msgid "shell.mailbox_settings"
 msgstr "Mailbox settings"
 
@@ -1593,7 +1593,7 @@ msgstr "Menu"
 
 #. js-lingui-explicit-id
 #: src/app/components/editor-safety-net.tsx:36
-#: src/app/components/rich-editor.tsx:163
+#: src/app/components/rich-editor.tsx:164
 msgid "editor.message"
 msgstr "Message"
 
@@ -1604,7 +1604,7 @@ msgstr "Message not found"
 
 #. js-lingui-explicit-id
 #: src/app/actions/mail.ts:221
-#: src/app/components/compose-dock.tsx:368
+#: src/app/components/compose-dock.tsx:371
 msgid "done.sent"
 msgstr "Message sent."
 
@@ -1614,7 +1614,7 @@ msgid "admin.messages"
 msgstr "Messages"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:172
+#: src/app/components/compose-dock.tsx:173
 msgid "dock.label"
 msgstr "Messages being written"
 
@@ -1730,14 +1730,14 @@ msgid "admin.new_mailbox"
 msgstr "New mailbox"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:276
+#: src/app/components/compose-dock.tsx:277
 #: src/app/pages/compose.tsx:44
 msgid "composer.title_new"
 msgstr "New message"
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:129
-#: src/app/components/shell-view.tsx:153
+#: src/app/components/compose-dock.tsx:492
+#: src/app/components/shell-view.tsx:144
 msgid "shell.new_message"
 msgstr "New message"
 
@@ -1831,7 +1831,7 @@ msgid "admin.no_mailboxes_yet"
 msgstr "No mailboxes yet."
 
 #. js-lingui-explicit-id
-#: src/app/components/shell-view.tsx:189
+#: src/app/components/shell-view.tsx:180
 msgid "shell.no_mailboxes"
 msgstr "No mailboxes yet."
 
@@ -1908,12 +1908,12 @@ msgid "oauth.dest_app"
 msgstr "Not a website: an app installed on this device, which opens links starting with {0}"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:554
+#: src/app/components/compose-form.tsx:561
 msgid "drafts.not_saved_conflict"
 msgstr "Not saved"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:552
+#: src/app/components/compose-form.tsx:559
 msgid "drafts.not_saved"
 msgstr "Not saved, trying again"
 
@@ -1945,7 +1945,7 @@ msgid "drafts.nothing_written"
 msgstr "Nothing written yet."
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:423
+#: src/app/components/rich-editor.tsx:424
 msgid "editor.numbers"
 msgstr "Numbered list"
 
@@ -2021,19 +2021,19 @@ msgid "admin.only_applies_members_admins"
 msgstr "Only applies to members. Admins open every mailbox."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:258
-#: src/app/components/compose-dock.tsx:336
+#: src/app/components/compose-dock.tsx:259
+#: src/app/components/compose-dock.tsx:339
 msgid "dock.restore"
 msgstr "Open"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: shownUrl(view.url)
-#: src/app/components/rich-editor.tsx:723
+#: src/app/components/rich-editor.tsx:726
 msgid "editor.open_link"
 msgstr "Open {0}"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:457
+#: src/app/components/compose-dock.tsx:535
 msgid "dock.to_panel"
 msgstr "Open in a panel"
 
@@ -2058,7 +2058,7 @@ msgid "thread.open_with_images"
 msgstr "Open with images"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:409
+#: src/app/components/compose-dock.tsx:413
 msgid "dock.loading"
 msgstr "Opening…"
 
@@ -2199,7 +2199,7 @@ msgid "developers.quick_reference"
 msgstr "Quick reference"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:424
+#: src/app/components/rich-editor.tsx:425
 msgid "editor.quote"
 msgstr "Quote"
 
@@ -2290,7 +2290,7 @@ msgstr "Remove"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: f.filename
-#: src/app/components/compose-form.tsx:450
+#: src/app/components/compose-form.tsx:451
 msgid "drafts.remove_file"
 msgstr "Remove {0}"
 
@@ -2317,10 +2317,10 @@ msgid "domains.remove_domain"
 msgstr "Remove domain"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:711
-#: src/app/components/rich-editor.tsx:711
-#: src/app/components/rich-editor.tsx:746
+#: src/app/components/rich-editor.tsx:712
+#: src/app/components/rich-editor.tsx:713
 #: src/app/components/rich-editor.tsx:747
+#: src/app/components/rich-editor.tsx:751
 msgid "editor.remove_link"
 msgstr "Remove link"
 
@@ -2350,14 +2350,14 @@ msgid "signature.logo_replace"
 msgstr "Replace logo"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:273
-#: src/app/components/thread-reply.tsx:146
+#: src/app/components/compose-dock.tsx:274
+#: src/app/components/thread-reply.tsx:147
 #: src/app/pages/compose.tsx:41
 msgid "composer.title_reply"
 msgstr "Reply"
 
 #. js-lingui-explicit-id
-#: src/app/components/thread-reply.tsx:188
+#: src/app/components/thread-reply.tsx:190
 #: src/app/pages/mailbox.tsx:368
 msgid "thread.reply"
 msgstr "Reply"
@@ -2368,7 +2368,7 @@ msgid "drafts.is_reply"
 msgstr "Reply"
 
 #. js-lingui-explicit-id
-#: src/app/components/thread-reply.tsx:193
+#: src/app/components/thread-reply.tsx:195
 #: src/app/pages/mailbox.tsx:373
 msgid "thread.reply_all"
 msgstr "Reply all"
@@ -2455,7 +2455,7 @@ msgid "menu.theme_system"
 msgstr "Same as device"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:708
+#: src/app/components/rich-editor.tsx:709
 #: src/app/pages/compose.tsx:86
 msgid "common.save"
 msgstr "Save"
@@ -2491,7 +2491,7 @@ msgid "mfa.save_codes"
 msgstr "Save your recovery codes"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:550
+#: src/app/components/compose-form.tsx:557
 msgid "drafts.saved"
 msgstr "Saved"
 
@@ -2503,7 +2503,7 @@ msgid "common.saving"
 msgstr "Saving…"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:548
+#: src/app/components/compose-form.tsx:555
 msgid "drafts.saving"
 msgstr "Saving…"
 
@@ -2576,7 +2576,7 @@ msgid "access.send"
 msgstr "send"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:514
+#: src/app/components/compose-form.tsx:521
 msgid "composer.send"
 msgstr "Send"
 
@@ -2624,8 +2624,8 @@ msgid "errors.sending_disabled"
 msgstr "Sending from {0} is disabled."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:364
-#: src/app/components/compose-form.tsx:514
+#: src/app/components/compose-dock.tsx:367
+#: src/app/components/compose-form.tsx:521
 msgid "composer.sending"
 msgstr "Sending…"
 
@@ -2763,7 +2763,7 @@ msgstr "Someone else already signs in with that email."
 
 #. js-lingui-explicit-id
 #: src/app/components/action-form.tsx:57
-#: src/app/components/compose-form.tsx:166
+#: src/app/components/compose-form.tsx:167
 msgid "common.failed_connection_generic"
 msgstr "Something went wrong. Check your connection and try again."
 
@@ -2801,12 +2801,12 @@ msgid "action.starred"
 msgstr "Starred"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:198
+#: src/app/components/compose-dock.tsx:199
 msgid "dock.replace"
 msgstr "Start a new one"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:183
+#: src/app/components/compose-dock.tsx:184
 msgid "dock.replace_title"
 msgstr "Start another message?"
 
@@ -2826,7 +2826,7 @@ msgid "developers.stops_all_deliveries_removes"
 msgstr "Stops all deliveries and removes their history."
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:414
+#: src/app/components/rich-editor.tsx:415
 msgid "editor.strikethrough"
 msgstr "Strikethrough"
 
@@ -2836,7 +2836,7 @@ msgid "composer.subject"
 msgstr "Subject"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:417
+#: src/app/components/rich-editor.tsx:418
 msgid "editor.subscript"
 msgstr "Subscript"
 
@@ -2846,7 +2846,7 @@ msgid "developers.status_success"
 msgstr "success"
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:418
+#: src/app/components/rich-editor.tsx:419
 msgid "editor.superscript"
 msgstr "Superscript"
 
@@ -2881,11 +2881,11 @@ msgid "mfa.mismatch"
 msgstr "That code didn't match. Use the newest code from your app."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:236
+#: src/app/components/compose-dock.tsx:237
 #: src/app/components/drafts-list.tsx:19
 #: src/app/components/message-list.tsx:67
 #: src/app/components/thread-actions.tsx:22
-#: src/app/components/thread-reply.tsx:112
+#: src/app/components/thread-reply.tsx:113
 #: src/app/components/user-menu.tsx:35
 #: src/app/components/user-menu.tsx:37
 msgid "common.failed_connection"
@@ -2927,7 +2927,7 @@ msgid "oauth.broken"
 msgstr "The app's sign-in request is broken ({detail}). Nothing was shared. Tell the app's makers, or try another app."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:370
+#: src/app/components/compose-form.tsx:371
 msgid "drafts.discard_failed"
 msgstr "The draft couldn't be discarded. Check your connection and try again."
 
@@ -2937,12 +2937,12 @@ msgid "editor.failed"
 msgstr "The editor stopped working, so formatting is off. Your text is kept below: finish it and send, or copy it and reload the page."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:337
+#: src/app/components/compose-form.tsx:338
 msgid "drafts.upload_failed"
 msgstr "The file couldn't be added. Check your connection and try again."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:355
+#: src/app/components/compose-form.tsx:356
 msgid "drafts.remove_failed"
 msgstr "The file couldn't be removed. Try again."
 
@@ -2978,12 +2978,12 @@ msgid "developers.old_one_stops_working"
 msgstr "The old one stops working right away, so deliveries fail until your receiver uses the new one."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:185
+#: src/app/components/compose-dock.tsx:186
 msgid "dock.replace_body"
 msgstr "The one you're writing closes. It's kept in Drafts, so you can go on with it later."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:436
+#: src/app/components/compose-form.tsx:437
 msgid "drafts.keep_theirs"
 msgstr "The other one"
 
@@ -3063,14 +3063,14 @@ msgid "admin.domain_no_longer_exists"
 msgstr "This domain no longer exists."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:416
+#: src/app/components/compose-form.tsx:417
 msgid "drafts.conflict"
 msgstr "This draft was changed in another window. Which version do you keep?"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:230
-#: src/app/components/compose-form.tsx:345
-#: src/app/components/thread-reply.tsx:112
+#: src/app/components/compose-dock.tsx:231
+#: src/app/components/compose-form.tsx:346
+#: src/app/components/thread-reply.tsx:113
 msgid "drafts.gone"
 msgstr "This draft was sent or discarded in another window."
 
@@ -3108,7 +3108,7 @@ msgid "errors.too_long"
 msgstr "This message is too long to send."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:419
+#: src/app/components/compose-form.tsx:420
 msgid "drafts.keep_mine"
 msgstr "This one"
 
@@ -3291,7 +3291,7 @@ msgid "admin.type_exact_address_confirm"
 msgstr "Type the exact address to confirm."
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:413
+#: src/app/components/rich-editor.tsx:414
 msgid "editor.underline"
 msgstr "Underline"
 
@@ -3316,7 +3316,7 @@ msgid "errors.unknown_language"
 msgstr "Unknown language."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:498
+#: src/app/components/compose-form.tsx:504
 msgid "composer.files_limit"
 msgstr "Up to 25 MB in total"
 
@@ -3377,7 +3377,7 @@ msgid "thread.view"
 msgstr "View"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:370
+#: src/app/components/compose-dock.tsx:373
 msgid "dock.view"
 msgstr "View message"
 
@@ -3423,7 +3423,7 @@ msgid "drafts.empty_hint"
 msgstr "What you write is saved here as you write it, until you send it. Only you see your drafts."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-form.tsx:522
+#: src/app/components/compose-form.tsx:529
 msgid "drafts.discard_body"
 msgstr "What you wrote and the files you added are deleted. This can't be undone."
 
@@ -3458,7 +3458,7 @@ msgid "errors.empty_message"
 msgstr "Write a message or attach a file first."
 
 #. js-lingui-explicit-id
-#: src/app/components/rich-editor.tsx:168
+#: src/app/components/rich-editor.tsx:169
 msgid "editor.placeholder"
 msgstr "Write your message…"
 

@@ -5,7 +5,7 @@ import { FOLDERS, type Folder, type SwitcherGroup, folderName } from "@/lib/db";
 import { plural, t } from "@lingui/core/macro";
 import { cn } from "@/lib/utils";
 import { LogoMark, Wordmark, hasLogo } from "./brand";
-import { ComposeDock, NewMessageLink } from "./compose-dock";
+import { ComposeDock, ComposeFab, NewMessageLink } from "./compose-dock";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { SidebarNav } from "./mobile-nav";
 import { Toaster } from "./ui/sonner";
@@ -35,6 +35,8 @@ export type ShellViewProps = {
   update?: UpdateNews | null;
   /** Let the page use the whole content area, edge to edge (mail lists). */
   bleed?: boolean;
+  /** On a phone, New message floats at the bottom right (mail lists). Elsewhere it's in the menu. */
+  fab?: boolean;
   children: React.ReactNode;
 };
 
@@ -98,7 +100,7 @@ function NavItem({
   );
 }
 
-export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, folder, flash, update, bleed, children }: ShellViewProps) {
+export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, folder, flash, update, bleed, fab, children }: ShellViewProps) {
   const all = groups.flatMap((g) => g.mailboxes);
   const current = all.find((m) => m.id === mailboxId) ?? null;
   // Sent mail is never "unread" for you, so it gets no badge.
@@ -121,17 +123,6 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
                 </>
               )}
             </a>
-          }
-          action={
-            current && (
-              <NewMessageLink
-                mailboxId={current.id}
-                aria-label={t({ id: "shell.new_message", message: "New message" })}
-                className="grid size-9 place-items-center rounded-full bg-lime text-lime-ink transition active:scale-95 md:hidden"
-              >
-                <PenLine className="size-4" />
-              </NewMessageLink>
-            )
           }
         >
           {all.length > 0 && (
@@ -219,7 +210,7 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
         </SidebarNav>
       </aside>
 
-      <main className={cn("flex min-w-0 flex-col", !bleed && "px-4 pt-6 pb-20 md:px-8 md:pt-7")}>
+      <main className={cn("flex min-w-0 flex-col", !bleed && "px-4 pt-6 pb-20 md:px-8 md:pt-7", fab && current && "max-md:pb-24")}>
         {(flash?.msg || flash?.err) && (
           <div className={cn(bleed && "px-4 pt-4 md:px-6")}>
             {flash?.msg && (
@@ -242,6 +233,7 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
       </main>
       {/* Messages being written stay here, docked at the bottom right, from page to page. */}
       {user.id && <ComposeDock userId={user.id} />}
+      {fab && current && <ComposeFab mailboxId={current.id} />}
       {/* At the top: the bottom of the screen is where messages are written. */}
       <Toaster position="top-center" />
     </div>

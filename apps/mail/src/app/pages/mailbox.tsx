@@ -102,7 +102,7 @@ export async function FolderPage(ri: RequestInfo) {
   }));
 
   return (
-    <Shell user={user} mailboxId={mailbox.id} folder={q ? undefined : folder} bleed>
+    <Shell user={user} mailboxId={mailbox.id} folder={q ? undefined : folder} bleed fab>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b px-4 py-4 md:px-6">
         <div className="min-w-0">
           <h1 className="text-xl leading-tight font-semibold tracking-[-0.02em]">{q ? t({ id: "mailbox.search_title", message: "Search" }) : label}</h1>
