@@ -193,7 +193,7 @@ function Bulk({ icon: I, label, onClick, danger }: { icon: Icon; label: string; 
       onClick={onClick}
       aria-label={label} // the text is hidden on phones
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground",
+        "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] max-sm:w-8 max-sm:justify-center max-sm:rounded-full max-sm:px-0 font-medium text-muted-foreground hover:bg-accent hover:text-foreground",
         danger && "text-destructive hover:text-destructive",
       )}
     >
@@ -211,7 +211,7 @@ function Quick({ icon: I, label, onClick }: { icon: Icon; label: string; onClick
           type="button"
           onClick={onClick}
           aria-label={label}
-          className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground"
+          className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
         >
           <I className="size-4" />
         </button>
