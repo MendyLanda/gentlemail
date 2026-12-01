@@ -27,6 +27,7 @@ export const draftItem = (d: DraftRow, files = 0): DraftItem => ({
   subject: d.subject,
   snippet: draftSnippet(d),
   mode: d.mode,
+  threadId: d.thread_id,
   files,
   date: formatDate(d.updated_at),
 });

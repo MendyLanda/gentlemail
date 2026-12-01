@@ -12,6 +12,7 @@ import { redirect } from "@/app/http";
 import { draftItem } from "@/app/pages/drafts";
 import { ThreadDraft } from "@/app/pages/drafts-views";
 import { threadDrafts } from "@/lib/drafts";
+import { ReplyLink, ThreadReply } from "@/app/components/thread-reply";
 import { missing } from "@/app/pages/errors";
 import { SPAM_RETENTION_DAYS, spamReasonText as spamReason } from "@/lib/spam";
 import {
@@ -243,23 +244,7 @@ export async function ThreadPage(ri: RequestInfo) {
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button asChild>
-            <a href={`/mb/${mailbox.id}/compose?reply=${lastIncoming.id}`}>
-              <Reply /> {t({ id: "thread.reply", message: "Reply" })}
-            </a>
-          </Button>
-          <Button variant="outline" asChild>
-            <a href={`/mb/${mailbox.id}/compose?reply=${lastIncoming.id}&all=1`}>
-              <ReplyAll /> {t({ id: "thread.reply_all", message: "Reply all" })}
-            </a>
-          </Button>
-          <Button variant="outline" asChild>
-            <a href={`/mb/${mailbox.id}/compose?forward=${last.id}`}>
-              <Forward /> {t({ id: "thread.forward", message: "Forward" })}
-            </a>
-          </Button>
-        </div>
+        <ThreadReply mailboxId={mailbox.id} userId={user.id} replyTo={lastIncoming.id} forward={last.id} draftId={url.searchParams.get("draft")} />
       </div>
     </Shell>
   );
@@ -379,19 +364,19 @@ function MessageCard({
           {!isLast && (
             <>
               <Button variant="ghost" size="sm" className="text-muted-foreground" asChild>
-                <a href={`/mb/${mailboxId}/compose?reply=${m.id}`}>
+                <ReplyLink mailboxId={mailboxId} open={{ reply: m.id }}>
                   <Reply /> {t({ id: "thread.reply", message: "Reply" })}
-                </a>
+                </ReplyLink>
               </Button>
               <Button variant="ghost" size="sm" className="text-muted-foreground" asChild>
-                <a href={`/mb/${mailboxId}/compose?reply=${m.id}&all=1`}>
+                <ReplyLink mailboxId={mailboxId} open={{ reply: m.id, all: true }}>
                   <ReplyAll /> {t({ id: "thread.reply_all", message: "Reply all" })}
-                </a>
+                </ReplyLink>
               </Button>
               <Button variant="ghost" size="sm" className="text-muted-foreground" asChild>
-                <a href={`/mb/${mailboxId}/compose?forward=${m.id}`}>
+                <ReplyLink mailboxId={mailboxId} open={{ forward: m.id }}>
                   <Forward /> {t({ id: "thread.forward", message: "Forward" })}
-                </a>
+                </ReplyLink>
               </Button>
             </>
           )}

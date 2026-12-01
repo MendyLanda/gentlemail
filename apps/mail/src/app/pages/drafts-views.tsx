@@ -8,6 +8,8 @@ export type DraftItem = {
   subject: string;
   snippet: string;
   mode: "reply" | "forward" | null;
+  /** A reply's conversation, where it opens. */
+  threadId: string | null;
   files: number;
   /** Already formatted for the reader. */
   date: string;

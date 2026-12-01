@@ -1,0 +1,445 @@
+"use client";
+
+import { Maximize2, Minimize2, Minus, PanelBottomOpen, X } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { navigate } from "rwsdk/client";
+import { toast } from "sonner";
+import { openComposer } from "@/app/actions/composer";
+import type { ComposerApi, SaveState } from "@/app/components/compose-form";
+import { SaveStatus } from "@/app/components/compose-form";
+import { Composer } from "@/app/components/composer";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/app/components/ui/alert-dialog";
+import { Button } from "@/app/components/ui/button";
+import type { ComposerData, ComposerOpen } from "@/lib/composer";
+import { cn } from "@/lib/utils";
+import { t } from "@lingui/core/macro";
+
+/*
+ * Messages being written in panels at the bottom right, over whatever page is open, as in Gmail.
+ * The panels live in the app's frame, so they stay while you move between folders and
+ * conversations; the list is also kept for the tab, so a reload opens them again from their drafts.
+ * On a phone a panel is a sheet over the whole screen, one at a time.
+ */
+
+export type DockPanel = {
+  key: string;
+  mailboxId: string;
+  open: ComposerOpen;
+  draftId: string | null;
+  minimized: boolean;
+};
+
+type State = { userId: string | null; panels: DockPanel[]; replacing: { mailboxId: string; open: ComposerOpen } | null };
+
+/** At most this many panels open side by side (fewer when the screen is too narrow); the oldest minimises. */
+const MAX_OPEN = 2;
+/** Minimised ones count too: past this, the oldest closes (it's in Drafts). */
+const MAX_PANELS = 4;
+const STORE_KEY = "gentlemail:dock";
+
+const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+
+/** Widths as drawn (md:w-[540px], md:w-72, gap-3, md:right-6), and the sidebar the panels stay clear of. */
+const OPEN_W = 540;
+const MIN_W = 288;
+const GAP = 12;
+const SIDEBAR = 256;
+const EDGE = 24;
+const width = (panels: DockPanel[]) => panels.reduce((w, p) => w + (p.minimized ? MIN_W : OPEN_W), 0) + GAP * Math.max(0, panels.length - 1);
+const room = () => (typeof window === "undefined" ? Infinity : window.innerWidth - SIDEBAR - 2 * EDGE);
+
+let state: State = { userId: null, panels: [], replacing: null };
+const listeners = new Set<() => void>();
+const set = (next: Partial<State>) => {
+  state = { ...state, ...next };
+  try {
+    if (state.userId) sessionStorage.setItem(STORE_KEY, JSON.stringify({ userId: state.userId, panels: state.panels }));
+  } catch {
+    // Private browsing: the panels just won't come back after a reload.
+  }
+  for (const l of listeners) l();
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/**
+ * Makes the panels fit beside the sidebar, keeping `keep` open: the oldest open ones minimise
+ * (never more than MAX_OPEN open), then the oldest minimised ones close (they're in Drafts).
+ */
+function fitKeeping(panels: DockPanel[], keep?: string) {
+  let out = [...panels];
+  if (phone()) return out.slice(-1);
+  const others = () => out.filter((p) => p.key !== keep);
+  while (out.filter((p) => !p.minimized).length > MAX_OPEN || width(out) > room()) {
+    const open = others().find((p) => !p.minimized);
+    if (open) {
+      out = out.map((p) => (p === open ? { ...p, minimized: true } : p));
+      continue;
+    }
+    const min = others()[0];
+    if (!min) break;
+    out = out.filter((p) => p !== min);
+  }
+  return out;
+}
+const fit = (panels: DockPanel[]) => fitKeeping(panels, panels.findLast((p) => !p.minimized)?.key);
+
+export const dock = {
+  /** Opens a message in a panel: a draft already open comes forward instead of opening twice. */
+  open(mailboxId: string, open: ComposerOpen = {}) {
+    const same = open.draftId ? state.panels.find((p) => p.draftId === open.draftId) : null;
+    if (same) return dock.restore(same.key);
+    if (phone() && state.panels.length) return set({ replacing: { mailboxId, open } });
+    const panel: DockPanel = { key: crypto.randomUUID(), mailboxId, open, draftId: open.draftId ?? null, minimized: false };
+    // Newest last; the oldest beyond the limit closes (it's kept in Drafts). Room for the new
+    // one comes from the others, oldest first.
+    set({ panels: fitKeeping([...state.panels, panel].slice(-MAX_PANELS), panel.key) });
+  },
+  restore(key: string) {
+    set({ panels: fitKeeping(state.panels.map((p) => (p.key === key ? { ...p, minimized: false } : p)), key) });
+  },
+  minimize(key: string, minimized = true) {
+    if (!minimized) return dock.restore(key);
+    set({ panels: state.panels.map((p) => (p.key === key ? { ...p, minimized } : p)) });
+  },
+  remove(key: string) {
+    set({ panels: state.panels.filter((p) => p.key !== key) });
+  },
+  draftId(key: string, draftId: string | null) {
+    set({ panels: state.panels.map((p) => (p.key === key ? { ...p, draftId, open: { draftId } } : p)) });
+  },
+};
+
+/** For the dock's stories: start from these panels. */
+export function setDockForStory(userId: string, panels: DockPanel[]) {
+  state = { userId, panels, replacing: null };
+  for (const l of listeners) l();
+}
+
+/** The panels, drawn in the app's frame. `userId` keys the drafts kept in the browser. */
+export function ComposeDock({ userId }: { userId: string }) {
+  const s = useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => state,
+  );
+  // The panels of this tab, after a reload: only the same person's.
+  useEffect(() => {
+    if (state.userId === userId) return;
+    let panels: DockPanel[] = [];
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? "null") as { userId: string; panels: DockPanel[] } | null;
+      if (kept?.userId === userId) panels = kept.panels;
+    } catch {
+      // Nothing kept.
+    }
+    set({ userId, panels: fit(panels), replacing: null });
+  }, [userId]);
+  // A narrower window: the oldest panels step aside.
+  useEffect(() => {
+    let frame = 0;
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const next = fit(state.panels);
+        if (next.length !== state.panels.length || next.some((p, i) => p.minimized !== state.panels[i].minimized)) set({ panels: next });
+      });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  return (
+    <>
+      <div
+        aria-label={t({ id: "dock.label", message: "Messages being written" })}
+        role="region"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-row-reverse items-end gap-3 md:right-6 md:left-auto"
+      >
+        {s.panels.map((p) => (
+          <Panel key={p.key} panel={p} userId={userId} />
+        ))}
+      </div>
+      <AlertDialog open={!!s.replacing} onOpenChange={(o) => !o && set({ replacing: null })}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t({ id: "dock.replace_title", message: "Start another message?" })}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t({ id: "dock.replace_body", message: "The one you're writing closes. It's kept in Drafts, so you can go on with it later." })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t({ id: "common.cancel", message: "Cancel" })}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const next = state.replacing;
+                if (!next) return;
+                set({ panels: [], replacing: null });
+                dock.open(next.mailboxId, next.open);
+              }}
+            >
+              {t({ id: "dock.replace", message: "Start a new one" })}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
+  const [data, setData] = useState<ComposerData | null>(null);
+  const [subject, setSubject] = useState("");
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  /** Leaving: closing, sent, or discarded. Sending: stepped aside while it goes. */
+  const [leaving, setLeaving] = useState(false);
+  const [sending, setSending] = useState(false);
+  const api = useRef<ComposerApi | null>(null);
+  const titleId = `dock-${panel.key}`;
+
+  useEffect(() => {
+    let live = true;
+    openComposer({ mailboxId: panel.mailboxId, ...panel.open })
+      .then((r) => {
+        if (!live) return;
+        if (r.ok) {
+          setData(r.data);
+          setSubject(r.data.subject);
+          if (r.data.draft.id && r.data.draft.id !== panel.draftId) dock.draftId(panel.key, r.data.draft.id);
+        } else {
+          dock.remove(panel.key);
+          toast.error(t({ id: "drafts.gone", message: "This draft was sent or discarded in another window." }));
+        }
+      })
+      .catch(() => {
+        if (!live) return;
+        dock.remove(panel.key);
+        toast.error(t({ id: "common.failed_connection", message: "That didn't work. Check your connection and try again." }));
+      });
+    return () => {
+      live = false;
+    };
+    // Loaded once: later changes come from the composer itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Out with its exit motion, then gone. */
+  const leave = () => {
+    if (reducedMotion()) return dock.remove(panel.key);
+    setLeaving(true);
+    setTimeout(() => dock.remove(panel.key), 180);
+  };
+
+  const close = async () => {
+    const id = await api.current?.flush();
+    leave();
+    if (id) toast(t({ id: "dock.kept", message: "Kept in Drafts" }));
+  };
+
+  const expand = async () => {
+    const id = (await api.current?.flush()) ?? panel.draftId;
+    const o = panel.open;
+    const q = id ? `draft=${id}` : o.reply ? `reply=${o.reply}${o.all ? "&all=1" : ""}` : o.forward ? `forward=${o.forward}` : o.to ? `to=${encodeURIComponent(o.to)}` : "";
+    dock.remove(panel.key);
+    await navigate(`/mb/${panel.mailboxId}/compose${q ? `?${q}` : ""}`);
+  };
+
+  const title =
+    subject.trim() ||
+    (data?.mode === "reply"
+      ? t({ id: "composer.title_reply", message: "Reply" })
+      : data?.mode === "forward"
+        ? t({ id: "composer.title_forward", message: "Forward" })
+        : t({ id: "composer.title_new", message: "New message" }));
+  const min = panel.minimized;
+
+  return (
+    <section
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={titleId}
+      data-minimized={min || undefined}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.defaultPrevented && !(e.target as Element).closest('[role="alertdialog"]')) {
+          e.preventDefault();
+          dock.minimize(panel.key);
+        }
+      }}
+      className={cn(
+        "pointer-events-auto flex flex-col overflow-hidden border bg-card shadow-2xl shadow-black/40 transition-[width,transform,opacity] duration-200 ease-out motion-reduce:transition-none",
+        // A phone: the sheet covers the screen; minimised, a bar along the bottom.
+        min ? "max-md:w-full max-md:rounded-t-xl" : "max-md:fixed max-md:inset-0 max-md:w-full max-md:border-0",
+        "md:rounded-t-xl md:border-b-0",
+        min ? "md:w-72" : "md:w-[540px]",
+        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-6 motion-safe:duration-200",
+        (leaving || sending) && "pointer-events-none translate-y-8 opacity-0",
+        // Sending: out of sight, still there to come back if it fails.
+        sending && "invisible delay-200",
+      )}
+    >
+      <header
+        className={cn(
+          "group/header flex h-11 shrink-0 cursor-pointer items-center gap-1 pr-1.5 pl-4 transition-colors select-none",
+          min ? "bg-sidebar hover:bg-sidebar-accent" : "border-b bg-muted/60 hover:bg-muted",
+        )}
+        onClick={(e) => {
+          if ((e.target as Element).closest("button")) return;
+          dock.minimize(panel.key, !min);
+        }}
+      >
+        <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {title}
+        </h2>
+        {min && saveState !== "idle" && (
+          <span className="mr-1 shrink-0">
+            <SaveStatus state={saveState} />
+          </span>
+        )}
+        <HeaderButton
+          label={min ? t({ id: "dock.restore", message: "Open" }) : t({ id: "dock.minimize", message: "Minimise" })}
+          onClick={() => dock.minimize(panel.key, !min)}
+        >
+          {min ? <PanelBottomOpen /> : <Minus />}
+        </HeaderButton>
+        <HeaderButton label={t({ id: "dock.expand", message: "Full screen" })} onClick={expand} className="max-md:hidden">
+          <Maximize2 />
+        </HeaderButton>
+        <HeaderButton label={t({ id: "dock.close", message: "Close (kept in Drafts)" })} onClick={close}>
+          <X />
+        </HeaderButton>
+      </header>
+
+      {/* Minimising folds the body away without removing it: what's written stays as it is. */}
+      <div
+        className={cn(
+          "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
+          min ? "grid-rows-[0fr]" : "grid-rows-[1fr] max-md:flex-1",
+        )}
+        inert={min || undefined}
+      >
+        <div className="flex min-h-0 flex-col overflow-hidden">
+          <div className="flex h-[min(600px,calc(100dvh-7rem))] flex-col max-md:h-[calc(100dvh-2.75rem)]">
+            {data ? (
+              <Composer
+                data={data}
+                userId={userId}
+                variant="panel"
+                api={api}
+                onSubject={setSubject}
+                events={{
+                  onState: setSaveState,
+                  onDraftId: (id) => dock.draftId(panel.key, id),
+                  onSending: () => {
+                    setSending(true);
+                    toast.loading(t({ id: "composer.sending", message: "Sending…" }), { id: panel.key });
+                  },
+                  onSent: (r) => {
+                    dock.remove(panel.key);
+                    toast.success(r.message ?? t({ id: "done.sent", message: "Message sent." }), {
+                      id: panel.key,
+                      action: r.redirect ? { label: t({ id: "dock.view", message: "View message" }), onClick: () => navigate(r.redirect!) } : undefined,
+                    });
+                  },
+                  onSendFailed: () => {
+                    setSending(false);
+                    toast.dismiss(panel.key);
+                    dock.restore(panel.key);
+                  },
+                  onDiscarded: leave,
+                }}
+              />
+            ) : (
+              <ComposerLoading />
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HeaderButton({ label, onClick, className, children }: { label: string; onClick: () => void; className?: string; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet active:scale-95 [&_svg]:size-4",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** While the panel's message loads: the shape of the fields, gently pulsing. */
+function ComposerLoading() {
+  return (
+    <div className="grid gap-3 p-4" aria-busy="true" aria-label={t({ id: "dock.loading", message: "Opening…" })}>
+      {[40, 70, 55].map((w) => (
+        <div key={w} className="h-4 rounded bg-muted motion-safe:animate-pulse" style={{ width: `${w}%` }} />
+      ))}
+      <div className="mt-2 h-40 rounded bg-muted/60 motion-safe:animate-pulse" />
+    </div>
+  );
+}
+
+/**
+ * "New message" in the sidebar: opens a panel. A link underneath, so a new tab (Ctrl/⌘-click)
+ * or a page without scripts opens the full page.
+ */
+export function NewMessageLink({ mailboxId, className, style, children, ...rest }: React.ComponentProps<"a"> & { mailboxId: string }) {
+  return (
+    <a
+      href={`/mb/${mailboxId}/compose`}
+      // rwsdk's navigation, which catches link clicks first, leaves this one to the handler below.
+      data-reload
+      className={className}
+      style={style}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        dock.open(mailboxId);
+      }}
+      {...rest}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** On the full page: back to a panel, with the inbox behind it. */
+export function ToPanelButton({ mailboxId }: { mailboxId: string }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={async () => {
+        // What isn't saved yet comes back in the panel from the copy kept in the browser.
+        const q = new URL(location.href).searchParams;
+        const draftId = q.get("draft");
+        dock.open(mailboxId, draftId ? { draftId } : { reply: q.get("reply"), all: q.get("all") === "1", forward: q.get("forward"), to: q.get("to") });
+        await navigate(`/mb/${mailboxId}/inbox`);
+      }}
+    >
+      <Minimize2 /> {t({ id: "dock.to_panel", message: "Open in a panel" })}
+    </Button>
+  );
+}

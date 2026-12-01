@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, CloudOff, Loader2, Paperclip, Send, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, CloudOff, Loader2, Paperclip, Send, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { navigate } from "rwsdk/client";
+import { toast } from "sonner";
 import { sendMessage } from "@/app/actions/mail";
 import { type DraftFields, type DraftResult, addDraftFiles, discardDraft, removeDraftFile, saveDraft } from "@/app/actions/drafts";
-import { FormError, useServerAction } from "@/app/components/action-form";
+import { FormError } from "@/app/components/action-form";
+import type { ActionResult } from "@/app/actions/guards";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +22,7 @@ import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import type { DraftFile } from "@/lib/drafts";
 import { formatBytes } from "@/lib/util";
+import { cn } from "@/lib/utils";
 import { t } from "@lingui/core/macro";
 
 /** Where the composer's draft lives. Without it (stories of the form alone), nothing is saved. */
@@ -35,6 +38,27 @@ export type DraftPlace = {
 };
 
 export type SaveState = "idle" | "saving" | "saved" | "failed" | "conflict";
+
+/** Where the composer is drawn: its own page, a panel docked at the bottom right, or inside a conversation. */
+export type ComposerVariant = "page" | "panel" | "inline";
+
+/** What a panel or conversation can ask of the composer it holds. */
+export type ComposerApi = {
+  /** Saves what isn't saved yet; the draft's id, or null if there's nothing worth keeping. */
+  flush: () => Promise<string | null>;
+};
+
+export type ComposeEvents = {
+  /** Send was pressed: the panel steps aside while it goes. */
+  onSending?: () => void;
+  /** Sent: the result's message and where the sent message can be seen. */
+  onSent?: (r: { message?: string; redirect?: string }) => void;
+  onSendFailed?: (error: string) => void;
+  onDiscarded?: () => void;
+  onState?: (state: SaveState) => void;
+  /** The draft has an id (first save) or no longer has one. */
+  onDraftId?: (id: string | null) => void;
+};
 
 /** A pause in typing this long saves the draft. */
 const SAVE_AFTER_MS = 1500;
@@ -96,7 +120,21 @@ const plainToHtml = (text: string) =>
 const same = (a: DraftFields | null, b: DraftFields | null) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Wraps the compose fields; saves them as a draft while they change, and posts them to sendMessage. */
-export function ComposeForm({ children, discardHref, draft: place }: { children: React.ReactNode; discardHref: string; draft?: DraftPlace }) {
+export function ComposeForm({
+  children,
+  discardHref,
+  draft: place,
+  variant = "page",
+  api,
+  events = {},
+}: {
+  children: React.ReactNode;
+  discardHref: string;
+  draft?: DraftPlace;
+  variant?: ComposerVariant;
+  api?: React.RefObject<ComposerApi | null>;
+  events?: ComposeEvents;
+}) {
   const form = useRef<HTMLFormElement>(null);
   const [draftId, setDraftId] = useState(place?.id ?? null);
   const [files, setFiles] = useState<DraftFile[]>(place?.files ?? []);
@@ -112,15 +150,34 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const ready = useRef(false);
 
-  const { run, pending, error } = useServerAction(sendMessage, {
-    onSuccess: () => {
+  const [pending, startSend] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const on = useRef(events);
+  on.current = events;
+
+  const send = (data: FormData) =>
+    startSend(async () => {
+      setError(null);
+      on.current.onSending?.();
+      let r: ActionResult;
+      try {
+        r = await sendMessage(data);
+      } catch {
+        r = { ok: false, error: t({ id: "common.failed_connection_generic", message: "Something went wrong. Check your connection and try again." }) };
+      }
+      if (!r.ok) {
+        // A send that failed leaves the draft as it was: saving goes on.
+        live.current.sending = false;
+        setError(r.error);
+        on.current.onSendFailed?.(r.error);
+        return;
+      }
       if (place) writeLocal(localKey(place, live.current.id), null);
-    },
-  });
-  // A send that failed leaves the draft as it was: saving goes on.
-  useEffect(() => {
-    if (!pending) live.current.sending = false;
-  }, [pending]);
+      if (variant === "page") {
+        if (r.message) toast.success(r.message);
+        if (r.redirect) await navigate(r.redirect);
+      } else on.current.onSent?.({ message: r.message, redirect: r.redirect });
+    });
 
   const adopt = useCallback(
     (id: string | null, version: number | null) => {
@@ -129,7 +186,9 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
       live.current.id = id;
       live.current.version = version;
       setDraftId(id);
-      if (id !== was) {
+      if (id !== was) on.current.onDraftId?.(id);
+      if (id !== was && variant !== "page") writeLocal(localKey(place, was), null);
+      else if (id !== was) {
         // The address is the draft's from now on: a reload or a shared tab opens it.
         const url = new URL(location.href);
         for (const k of ["reply", "forward", "all", "to"]) url.searchParams.delete(k);
@@ -139,7 +198,7 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
         writeLocal(localKey(place, was), null);
       }
     },
-    [place],
+    [place, variant],
   );
 
   const save = useCallback(
@@ -206,6 +265,10 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
     }
   }, [place, save, state]);
 
+  useEffect(() => {
+    on.current.onState?.(state);
+  }, [state]);
+
   // What the page opened with counts as saved: opening and closing a reply keeps no draft.
   useEffect(() => {
     const el = form.current;
@@ -243,6 +306,17 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
       clearTimeout(timer.current);
     };
   }, [place, save]);
+
+  if (api)
+    api.current = {
+      flush: async () => {
+        clearTimeout(timer.current);
+        if (!place || live.current.sending) return live.current.id;
+        await save();
+        while (live.current.busy) await new Promise((r) => setTimeout(r, 50));
+        return live.current.id;
+      },
+    };
 
   const addFiles = async (list: File[]) => {
     if (!place || !list.length) return;
@@ -297,7 +371,12 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
     }
     writeLocal(localKey(place, live.current.id), null);
     writeLocal(localKey(place, null), null);
-    await navigate(discardHref);
+    if (variant === "page") await navigate(discardHref);
+    else {
+      setDiscarding(false);
+      setConfirmDiscard(false);
+      on.current.onDiscarded?.();
+    }
   };
 
   const hasContent = () => {
@@ -311,12 +390,12 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
   return (
     <form
       ref={form}
-      className="overflow-hidden rounded-lg border bg-card"
+      className={cn(variant === "panel" ? "flex min-h-0 flex-1 flex-col" : "overflow-hidden rounded-lg border bg-card")}
       onSubmit={(e) => {
         e.preventDefault();
         clearTimeout(timer.current);
         live.current.sending = true;
-        run(new FormData(e.currentTarget));
+        send(new FormData(e.currentTarget));
       }}
       onInput={changed}
       onChange={changed}
@@ -330,8 +409,9 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
       }}
     >
       {place && <input type="hidden" name="draft_id" value={draftId ?? ""} />}
+      <div className={cn(variant === "panel" && "min-h-0 flex-1 overflow-y-auto overscroll-contain")}>
       {state === "conflict" && theirs && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 border-b bg-amber-500/10 px-5 py-3 text-sm">
+        <div role="alert" className="flex flex-wrap items-center gap-3 border-b bg-amber-500/10 px-5 py-3 text-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1">
           <span className="min-w-0 flex-1">
             {t({ id: "drafts.conflict", message: "This draft was changed in another window. Which version do you keep?" })}
           </span>
@@ -361,14 +441,14 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
       {(files.length > 0 || uploading > 0) && (
         <ul className="mx-5 mb-4 flex flex-wrap gap-2" aria-label={t({ id: "drafts.files", message: "Attached files" })}>
           {files.map((f) => (
-            <li key={f.id}>
+            <li key={f.id} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95">
               <Badge variant="secondary" className="gap-1.5 pr-1 font-normal">
                 <Paperclip className="size-3" /> {f.filename} ({formatBytes(f.size)})
                 <button
                   type="button"
                   onClick={() => removeFile(f.id)}
                   aria-label={t({ id: "drafts.remove_file", message: `Remove ${f.filename}` })}
-                  className="grid size-5 place-items-center rounded-sm hover:bg-background"
+                  className="grid size-5 place-items-center rounded-sm transition-colors hover:bg-destructive/15 hover:text-destructive focus-visible:outline-2 focus-visible:outline-destructive"
                 >
                   <X className="size-3" />
                 </button>
@@ -378,7 +458,7 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
           {uploading > 0 && (
             <li>
               <Badge variant="outline" className="gap-1.5 font-normal">
-                <Loader2 className="size-3 animate-spin" /> {t({ id: "drafts.uploading", message: "Adding…" })}
+                <Loader2 className="size-3 motion-safe:animate-spin" /> {t({ id: "drafts.uploading", message: "Adding…" })}
               </Badge>
             </li>
           )}
@@ -390,9 +470,14 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
           <FormError error={fileError} />
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3 border-t bg-muted/40 px-5 py-3">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/50">
-          <Paperclip className="size-4" /> {t({ id: "composer.attach", message: "Attach files" })}
+      </div>
+      <div className={cn("flex flex-wrap items-center gap-3 border-t bg-muted/40 py-3", variant === "panel" ? "px-3" : "px-5")}>
+        <label
+          title={t({ id: "composer.attach", message: "Attach files" })}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/50"
+        >
+          <Paperclip className="size-4" />
+          <span className={cn(variant === "panel" && "sr-only")}>{t({ id: "composer.attach", message: "Attach files" })}</span>
           <input
             type="file"
             // Without a draft (the form alone), files go with the message as before.
@@ -407,7 +492,7 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
             }}
           />
         </label>
-        <span className="min-w-0 truncate text-xs text-muted-foreground">
+        <span className={cn("min-w-0 truncate text-xs text-muted-foreground", variant === "panel" && "hidden")}>
           {files.length
             ? t({ id: "drafts.files_total", message: `${formatBytes(total)} of 25 MB` })
             : t({ id: "composer.files_limit", message: "Up to 25 MB in total" })}
@@ -419,10 +504,13 @@ export function ComposeForm({ children, discardHref, draft: place }: { children:
           variant="ghost"
           disabled={discarding}
           onClick={() => (hasContent() ? setConfirmDiscard(true) : discard())}
+          aria-label={t({ id: "composer.discard", message: "Discard" })}
+          title={t({ id: "composer.discard", message: "Discard" })}
+          className={cn("text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive", variant === "panel" && "size-9 px-0")}
         >
-          {t({ id: "composer.discard", message: "Discard" })}
+          {variant === "panel" ? <Trash2 /> : t({ id: "composer.discard", message: "Discard" })}
         </Button>
-        <Button type="submit" className="min-w-28" disabled={pending || uploading > 0}>
+        <Button type="submit" className={cn(variant === "panel" ? "min-w-24" : "min-w-28")} disabled={pending || uploading > 0}>
           <Send /> {pending ? t({ id: "composer.sending", message: "Sending…" }) : t({ id: "composer.send", message: "Send" })}
         </Button>
       </div>
@@ -467,8 +555,8 @@ export function SaveStatus({ state }: { state: SaveState }) {
             : "";
   const Icon = state === "saving" ? Loader2 : state === "saved" ? Check : state === "idle" ? null : CloudOff;
   return (
-    <span role="status" className={`inline-flex items-center gap-1.5 text-xs ${state === "failed" || state === "conflict" ? "text-destructive" : "text-muted-foreground"}`}>
-      {Icon && <Icon className={`size-3.5 ${state === "saving" ? "animate-spin" : ""}`} aria-hidden="true" />}
+    <span role="status" className={cn("inline-flex items-center gap-1.5 text-xs transition-colors", state === "failed" || state === "conflict" ? "text-destructive" : "text-muted-foreground")}>
+      {Icon && <Icon className={cn("size-3.5", state === "saving" && "motion-safe:animate-spin", state === "saved" && "motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in-0")} aria-hidden="true" />}
       {label}
     </span>
   );

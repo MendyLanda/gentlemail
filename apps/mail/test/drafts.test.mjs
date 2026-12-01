@@ -34,9 +34,9 @@ before(async () => {
 after(() => mf?.dispose());
 
 /** Calls a server function of the composer and returns what it returned. It checks access itself, whatever the page. */
-async function call(name, args, session = S1, path = "/mb/mb1/compose") {
+async function call(name, args, session = S1, path = "/mb/mb1/compose", file = "drafts") {
   const multipart = new Response(await encodeReply(args));
-  const res = await request(`${path}?__rsc&__rsc_action_id=${encodeURIComponent(`/src/app/actions/drafts.ts#${name}`)}`, {
+  const res = await request(`${path}?__rsc&__rsc_action_id=${encodeURIComponent(`/src/app/actions/${file}.ts#${name}`)}`, {
     method: "POST",
     headers: {
       Cookie: `kb_session=${session}`,
@@ -45,6 +45,17 @@ async function call(name, args, session = S1, path = "/mb/mb1/compose") {
       "x-rsc-data-only": "true",
     },
     body: await multipart.arrayBuffer(),
+  });
+  assert.equal(res.status, 200, await res.clone().text());
+  const payload = await createFromReadableStream(res.body, { serverConsumerManifest: { moduleMap: {}, serverModuleMap: {}, moduleLoading: null } });
+  return payload.actionResult;
+}
+
+/** Calls a server query read with GET, as the webmail does: the arguments go in the address. */
+async function query(name, args, session = S1, path = "/mb/mb1/inbox", file = "composer") {
+  const id = encodeURIComponent(`/src/app/actions/${file}.ts#${name}`);
+  const res = await request(`${path}?__rsc&__rsc_action_id=${id}&args=${encodeURIComponent(JSON.stringify(args))}`, {
+    headers: { Cookie: `kb_session=${session}`, "x-rsc-data-only": "true" },
   });
   assert.equal(res.status, 200, await res.clone().text());
   const payload = await createFromReadableStream(res.body, { serverConsumerManifest: { moduleMap: {}, serverModuleMap: {}, moduleLoading: null } });
@@ -282,5 +293,40 @@ describe("deleting from the list", () => {
     assert.equal(await db.prepare("SELECT id FROM drafts WHERE id = ?").bind(a.id).first(), null);
     assert.equal((await stored()).filter((k) => k.includes(a.id)).length, 0);
     assert.deepEqual((await undo([a.id])).ids, []);
+  });
+});
+
+describe("opening a composer (panel or conversation)", () => {
+  const open = (input, session = S1, path = "/mb/mb1/inbox") => query("openComposer", [{ mailboxId: "mb1", ...input }], session, path);
+
+  test("a new message, a reply addressed and quoted, a forward", async () => {
+    const n = await open({});
+    assert.equal(n.ok, true);
+    assert.equal(n.data.from.address, "hello@alpha.test");
+    assert.equal(n.data.draft.id, null);
+    const r = await open({ reply: "m1", originalId: "m1" }, S2);
+    assert.equal(r.data.mode, "reply");
+    assert.match(r.data.to, /anna@example\.com/);
+    assert.equal(r.data.subject, "Re: Lunch");
+    assert.match(r.data.quote.text, /Lunch on Friday/);
+    const f = await open({ forward: "m1" });
+    assert.equal(f.data.mode, "forward");
+    assert.equal(f.data.subject, "Fwd: Lunch");
+  });
+
+  test("Reply finds the reply already being written in the conversation", async () => {
+    const d = await save({ to: "anna@example.com", subject: "Re: Lunch", body: "draft reply" }, { mode: "reply", originalId: "m1" }, S2);
+    const r = await open({ reply: "m1" }, S2);
+    assert.equal(r.data.draft.id, d.id);
+    assert.equal(r.data.subject, "Re: Lunch");
+    await call("discardDraft", [{ mailboxId: "mb1", id: d.id }], S2);
+  });
+
+  test("only the writer's own draft, in a mailbox they can open", async () => {
+    const d = await save({ subject: "private" });
+    assert.equal((await open({ draftId: d.id })).data.subject, "private");
+    assert.deepEqual(await open({ draftId: d.id }, S2), { ok: false, reason: "gone" });
+    assert.deepEqual(await open({ draftId: d.id }, S3, "/account/security"), { ok: false, reason: "missing" });
+    assert.deepEqual(await open({ reply: "nope" }), { ok: false, reason: "missing" });
   });
 });

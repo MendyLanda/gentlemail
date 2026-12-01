@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { navigate } from "rwsdk/client";
 import { toast } from "sonner";
 import { type DeleteResult, deleteDrafts, restoreDrafts } from "@/app/actions/drafts";
+import { dock } from "@/app/components/compose-dock";
+import { threadReply, useInlineDraftId } from "@/app/components/thread-reply";
 import { Checkbox } from "@/app/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/app/components/ui/tooltip";
 import type { DraftItem } from "@/app/pages/drafts-views";
@@ -165,7 +167,15 @@ export function DraftsList({ mailboxId, items }: { mailboxId: string; items: Dra
                     aria-label={t({ id: "drafts.select_one", message: `Select ${d.subject || d.to || "draft"}` })}
                   />
                   <a
-                    href={`/mb/${mailboxId}/compose?draft=${d.id}`}
+                    href={d.threadId ? `/mb/${mailboxId}/thread/${d.threadId}?draft=${d.id}` : `/mb/${mailboxId}/compose?draft=${d.id}`}
+                    // A new message opens in a panel: rwsdk's navigation leaves the click to the handler below.
+                    data-reload={d.threadId ? undefined : true}
+                    onClick={(e) => {
+                      // A reply opens in its conversation (the link does that); anything else in a panel.
+                      if (d.threadId || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      dock.open(mailboxId, { draftId: d.id });
+                    }}
                     className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3 pr-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-violet md:grid-cols-[minmax(140px,220px)_minmax(0,1fr)_auto] md:pr-0"
                   >
                     <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
@@ -223,7 +233,10 @@ function DeleteButton({ onClick, className }: { onClick: () => void; className?:
 
 /** A draft reply at the end of its conversation: continue writing it, or delete it (with Undo). */
 export function ThreadDraft({ mailboxId, draft }: { mailboxId: string; draft: DraftItem }) {
-  const [gone, setGone] = useState(false);
+  const [deleted, setGone] = useState(false);
+  // Being written just below: the card steps aside.
+  const inline = useInlineDraftId();
+  const gone = deleted || inline === draft.id;
   const remove = useDeleteDrafts(mailboxId, () => setGone(true), () => setGone(false));
   return (
     <div
@@ -239,6 +252,13 @@ export function ThreadDraft({ mailboxId, draft }: { mailboxId: string; draft: Dr
           <div className="group relative rounded-lg border border-dashed bg-card transition-colors hover:bg-accent/40">
             <a
               href={`/mb/${mailboxId}/compose?draft=${draft.id}`}
+              // Opens inline: rwsdk's navigation leaves the click to the handler below.
+              data-reload
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                threadReply.open({ draftId: draft.id });
+              }}
               className="block rounded-lg px-5 py-4 pr-14 focus-visible:outline-2 focus-visible:outline-violet"
             >
               <div className="flex items-center gap-2 text-sm">

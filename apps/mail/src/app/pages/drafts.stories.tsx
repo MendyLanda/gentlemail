@@ -3,9 +3,9 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { type DraftItem, DraftsView, ThreadDraft } from "./drafts-views";
 
 const items: DraftItem[] = [
-  { id: "d1", to: "anna@example.test", subject: "Re: Lunch on Friday", snippet: "Yes, 12:30 works. Shall we try the new place", mode: "reply", files: 0, date: "10:42" },
-  { id: "d2", to: "", subject: "Quarterly report", snippet: "Here are the numbers for the last three months", mode: null, files: 2, date: "Nov 27" },
-  { id: "d3", to: "bob@example.test, carol@example.test", subject: "", snippet: "", mode: "forward", files: 1, date: "Nov 12" },
+  { id: "d1", to: "anna@example.test", subject: "Re: Lunch on Friday", snippet: "Yes, 12:30 works. Shall we try the new place", mode: "reply", threadId: "t1", files: 0, date: "10:42" },
+  { id: "d2", to: "", subject: "Quarterly report", snippet: "Here are the numbers for the last three months", mode: null, threadId: null, files: 2, date: "Nov 27" },
+  { id: "d3", to: "bob@example.test, carol@example.test", subject: "", snippet: "", mode: "forward", threadId: null, files: 1, date: "Nov 12" },
 ];
 
 const meta = {
@@ -24,7 +24,7 @@ export const List: Story = {
     await expect(canvas.getByText("3 drafts, only you see them")).toBeVisible();
     await expect(canvas.getByText("(no recipient)")).toBeVisible();
     await expect(canvas.getByText("(no subject)")).toBeVisible();
-    await expect(canvas.getAllByRole("link")[0]).toHaveAttribute("href", "/mb/hello/compose?draft=d1");
+    await expect(canvas.getAllByRole("link")[0]).toHaveAttribute("href", "/mb/hello/thread/t1?draft=d1");
   },
 };
 

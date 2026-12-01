@@ -5,9 +5,21 @@ description: What you write is saved as you write it, on any device, until you s
 
 A message is saved as a draft while you write it: a moment after you stop typing, and when you leave the page. Close the tab, reload, lose your connection or get signed out, and it's still there.
 
+## Where you write
+
+- **New message** opens a panel at the bottom right, and the page you were on stays behind it. Move to another folder or conversation: the panel stays. Its header has:
+  - **Minimise**: a bar with the subject. Click the bar to open it again.
+  - **Full screen**: the composer on its own page. **Open in a panel** there brings it back.
+  - **Close**: the message is kept in **Drafts**.
+- Two panels can be open side by side (fewer on a narrow screen): opening another minimises the oldest one. On a phone, a panel covers the screen and minimises to a bar along the bottom; starting another message asks first.
+- **Reply**, **Reply all** and **Forward** open under the last message of the conversation, where you're reading.
+- After **Send**, the panel slides away and a notice offers **View message**.
+
+Panels come back after a reload, from their drafts.
+
 ## Where to find them
 
-**Drafts**, below **Sent** in each mailbox, lists yours, newest first, with how many there are. Open one to go on writing, on this device or another one.
+**Drafts**, below **Sent** in each mailbox, lists yours, newest first, with how many there are. Open one to go on writing, on this device or another one: a new message opens in a panel, a reply in its conversation.
 
 A reply you're writing also shows at the end of its conversation, and **Reply** opens it instead of starting a second one.
 

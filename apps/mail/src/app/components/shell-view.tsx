@@ -5,6 +5,7 @@ import { FOLDERS, type Folder, type SwitcherGroup, folderName } from "@/lib/db";
 import { plural, t } from "@lingui/core/macro";
 import { cn } from "@/lib/utils";
 import { LogoMark, Wordmark, hasLogo } from "./brand";
+import { ComposeDock, NewMessageLink } from "./compose-dock";
 import { MailboxSwitcher } from "./mailbox-switcher";
 import { SidebarNav } from "./mobile-nav";
 import { Toaster } from "./ui/sonner";
@@ -18,7 +19,7 @@ import { UserMenu } from "./user-menu";
 
 export type ShellViewProps = {
   /** Who is signed in, and the language saved on the account. Admins also see Admin, API & webhooks and the version. */
-  user: Pick<User, "name" | "email" | "role" | "language">;
+  user: Pick<User, "name" | "email" | "role" | "language"> & { id?: string };
   /** The mailboxes this person can open, by domain, with their inbox unread counts. */
   groups: SwitcherGroup[];
   /** The mailbox open now, if any: its folders show. */
@@ -123,13 +124,13 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
           }
           action={
             current && (
-              <a
-                href={`/mb/${current.id}/compose`}
+              <NewMessageLink
+                mailboxId={current.id}
                 aria-label={t({ id: "shell.new_message", message: "New message" })}
-                className="grid size-9 place-items-center rounded-md bg-lime text-lime-ink md:hidden"
+                className="grid size-9 place-items-center rounded-md bg-lime text-lime-ink transition active:scale-95 md:hidden"
               >
                 <PenLine className="size-4" />
-              </a>
+              </NewMessageLink>
             )
           }
         >
@@ -144,13 +145,13 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
           )}
           {current && (
             <>
-              <a
-                href={`/mb/${current.id}/compose`}
+              <NewMessageLink
+                mailboxId={current.id}
                 style={{ "--i": 2 } as React.CSSProperties}
-                className="nav-item mb-3 flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-lime font-semibold text-lime-ink transition hover:bg-[#f0ff5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet max-md:h-12"
+                className="nav-item mb-3 flex h-10 shrink-0 items-center justify-center gap-2 rounded-md bg-lime font-semibold text-lime-ink transition hover:bg-[#f0ff5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet active:scale-[0.98] max-md:h-12"
               >
                 <PenLine className="size-4" /> {t({ id: "shell.new_message", message: "New message" })}
-              </a>
+              </NewMessageLink>
               <nav aria-label={t({ id: "shell.folders", message: "Folders" })} className="flex flex-col gap-0.5">
                 {FOLDERS.map((f, n) => [
                   <NavItem
@@ -239,7 +240,10 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
         )}
         {children}
       </main>
-      <Toaster position="bottom-right" />
+      {/* Messages being written stay here, docked at the bottom right, from page to page. */}
+      {user.id && <ComposeDock userId={user.id} />}
+      {/* In the middle: the bottom right is where messages are written. */}
+      <Toaster position="bottom-center" />
     </div>
   );
 }
