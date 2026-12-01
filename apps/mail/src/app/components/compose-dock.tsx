@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2, Minimize2, Minus, PanelBottomOpen, X } from "lucide-react";
+import { ChevronDown, Maximize2, Minimize2, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { navigate } from "rwsdk/client";
 import { toast } from "sonner";
@@ -21,7 +21,7 @@ import {
 import { Button } from "@/app/components/ui/button";
 import type { ComposerData, ComposerOpen } from "@/lib/composer";
 import { cn } from "@/lib/utils";
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 
 /*
  * Messages being written in panels at the bottom right, over whatever page is open, as in Gmail.
@@ -48,9 +48,9 @@ const STORE_KEY = "gentlemail:dock";
 
 const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
-/** Widths as drawn (md:w-[540px], md:w-72, gap-3, md:right-6), and the sidebar the panels stay clear of. */
+/** Widths as drawn (md:w-[540px], collapsed too; gap-3, md:right-6), and the sidebar the panels stay clear of. */
 const OPEN_W = 540;
-const MIN_W = 288;
+const MIN_W = OPEN_W;
 const GAP = 12;
 const SIDEBAR = 256;
 const EDGE = 24;
@@ -104,7 +104,13 @@ export const dock = {
     const panel: DockPanel = { key: crypto.randomUUID(), mailboxId, open, draftId: open.draftId ?? null, minimized: false };
     // Newest last; the oldest beyond the limit closes (it's kept in Drafts). Room for the new
     // one comes from the others, oldest first.
-    set({ panels: fitKeeping([...state.panels, panel].slice(-MAX_PANELS), panel.key) });
+    const before = state.panels.length + 1;
+    const panels = fitKeeping([...state.panels, panel].slice(-MAX_PANELS), panel.key);
+    set({ panels });
+    // Closed to make room: say so, they're safe in Drafts.
+    const closed = before - panels.length;
+    if (closed > 0)
+      toast(t({ id: "dock.made_room", message: plural(closed, { one: "An older message closed to make room. It's kept in Drafts.", other: "# older messages closed to make room. They're kept in Drafts." }) }));
   },
   restore(key: string) {
     set({ panels: fitKeeping(state.panels.map((p) => (p.key === key ? { ...p, minimized: false } : p)), key) });
@@ -246,7 +252,11 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
   const close = async () => {
     const id = await api.current?.flush();
     leave();
-    if (id) toast(t({ id: "dock.kept", message: "Kept in Drafts" }));
+    // Nothing is lost: it's saved, and one click brings it back.
+    if (id)
+      toast(t({ id: "dock.kept", message: "Kept in Drafts" }), {
+        action: { label: t({ id: "dock.restore", message: "Open" }), onClick: () => dock.open(panel.mailboxId, { draftId: id }) },
+      });
   };
 
   const expand = async () => {
@@ -266,6 +276,17 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
         : t({ id: "composer.title_new", message: "New message" }));
   const min = panel.minimized;
 
+  // The header's height, measured as it's drawn (font, zoom): collapsed, the panel is exactly that tall.
+  const header = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(44);
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setHeaderHeight(Math.ceil(entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <section
       role="dialog"
@@ -278,12 +299,14 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
           dock.minimize(panel.key);
         }
       }}
+      // Open: as tall as fits. Collapsed: only the header, so the panel slides down to it.
+      style={{ "--header-h": `${headerHeight}px` } as React.CSSProperties}
       className={cn(
-        "pointer-events-auto flex flex-col overflow-hidden border bg-card shadow-2xl shadow-black/40 transition-[width,transform,opacity] duration-200 ease-out motion-reduce:transition-none",
-        // A phone: the sheet covers the screen; minimised, a bar along the bottom.
+        "pointer-events-auto flex flex-col overflow-hidden border bg-card shadow-2xl shadow-black/40 transition-[height,transform,opacity] duration-250 ease-out motion-reduce:transition-none",
+        "md:w-[540px] md:rounded-t-xl md:border-b-0",
+        min ? "h-(--header-h)" : "md:h-[min(644px,calc(100dvh-4rem))]",
+        // A phone: the sheet covers the screen; collapsed, its header is a bar along the bottom.
         min ? "max-md:w-full max-md:rounded-t-xl" : "max-md:fixed max-md:inset-0 max-md:w-full max-md:border-0",
-        "md:rounded-t-xl md:border-b-0",
-        min ? "md:w-72" : "md:w-[540px]",
         "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-6 motion-safe:duration-200",
         (leaving || sending) && "pointer-events-none translate-y-8 opacity-0",
         // Sending: out of sight, still there to come back if it fails.
@@ -291,8 +314,9 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
       )}
     >
       <header
+        ref={header}
         className={cn(
-          "group/header flex h-11 shrink-0 cursor-pointer items-center gap-1 pr-1.5 pl-4 transition-colors select-none",
+          "flex h-11 shrink-0 cursor-pointer items-center gap-1 pr-1.5 pl-4 transition-colors select-none",
           min ? "bg-sidebar hover:bg-sidebar-accent" : "border-b bg-muted/60 hover:bg-muted",
         )}
         onClick={(e) => {
@@ -309,10 +333,11 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
           </span>
         )}
         <HeaderButton
-          label={min ? t({ id: "dock.restore", message: "Open" }) : t({ id: "dock.minimize", message: "Minimise" })}
+          label={min ? t({ id: "dock.restore", message: "Open" }) : t({ id: "dock.collapse", message: "Collapse" })}
           onClick={() => dock.minimize(panel.key, !min)}
         >
-          {min ? <PanelBottomOpen /> : <Minus />}
+          {/* One chevron that turns: down collapses, up opens. */}
+          <ChevronDown className={cn("transition-transform duration-250 motion-reduce:transition-none", min && "rotate-180")} />
         </HeaderButton>
         <HeaderButton label={t({ id: "dock.expand", message: "Full screen" })} onClick={expand} className="max-md:hidden">
           <Maximize2 />
@@ -322,16 +347,8 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
         </HeaderButton>
       </header>
 
-      {/* Minimising folds the body away without removing it: what's written stays as it is. */}
-      <div
-        className={cn(
-          "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
-          min ? "grid-rows-[0fr]" : "grid-rows-[1fr] max-md:flex-1",
-        )}
-        inert={min || undefined}
-      >
-        <div className="flex min-h-0 flex-col overflow-hidden">
-          <div className="flex h-[min(600px,calc(100dvh-7rem))] flex-col max-md:h-[calc(100dvh-2.75rem)]">
+      {/* Collapsing hides the body without removing it: what's written stays as it is. */}
+      <div className="flex min-h-0 flex-1 flex-col" inert={min || undefined}>
             {data ? (
               <Composer
                 data={data}
@@ -364,8 +381,6 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
             ) : (
               <ComposerLoading />
             )}
-          </div>
-        </div>
       </div>
     </section>
   );

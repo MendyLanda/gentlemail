@@ -242,8 +242,8 @@ export function ShellView({ user, groups, mailboxId, unread = {}, drafts = 0, fo
       </main>
       {/* Messages being written stay here, docked at the bottom right, from page to page. */}
       {user.id && <ComposeDock userId={user.id} />}
-      {/* In the middle: the bottom right is where messages are written. */}
-      <Toaster position="bottom-center" />
+      {/* At the top: the bottom of the screen is where messages are written. */}
+      <Toaster position="top-center" />
     </div>
   );
 }

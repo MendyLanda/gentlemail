@@ -24,12 +24,12 @@ msgid "settings.preview_message"
 msgstr "…votre message"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:181
+#: src/app/components/drafts-list.tsx:183
 msgid "drafts.no_recipient"
 msgstr "(aucun destinataire)"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:187
+#: src/app/components/drafts-list.tsx:189
 #: src/app/components/message-list.tsx:154
 #: src/app/pages/mailbox.tsx:214
 msgid "common.no_subject"
@@ -192,6 +192,11 @@ msgstr "{address} existe déjà."
 #: src/app/actions/admin.ts:107
 msgid "admin.mailbox_created"
 msgstr "{address} créée."
+
+#. js-lingui-explicit-id
+#: src/app/components/compose-dock.tsx:113
+msgid "dock.made_room"
+msgstr "{closed, plural, one {Un message plus ancien s'est fermé pour faire de la place. Il est gardé dans les brouillons.} other {# messages plus anciens se sont fermés pour faire de la place. Ils sont gardés dans les brouillons.}}"
 
 #. js-lingui-explicit-id
 #: src/app/components/shell-view.tsx:92
@@ -664,7 +669,7 @@ msgstr "Impossible de le scanner ? Choisissez « Saisir une clé de configurat
 #. js-lingui-explicit-id
 #: src/app/components/action-form.tsx:166
 #: src/app/components/action-form.tsx:245
-#: src/app/components/compose-dock.tsx:165
+#: src/app/components/compose-dock.tsx:189
 #: src/app/components/compose-form.tsx:526
 #: src/app/components/mfa-panel.tsx:188
 #: src/app/pages/oauth.tsx:307
@@ -729,9 +734,9 @@ msgid "common.close"
 msgstr "Fermer"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:302
-#: src/app/components/thread-reply.tsx:149
-#: src/app/components/thread-reply.tsx:150
+#: src/app/components/compose-dock.tsx:345
+#: src/app/components/thread-reply.tsx:151
+#: src/app/components/thread-reply.tsx:152
 msgid "dock.close"
 msgstr "Fermer (gardé dans les brouillons)"
 
@@ -761,6 +766,11 @@ msgid "mfa.code_or_recovery"
 msgstr "Code de votre application, ou code de secours"
 
 #. js-lingui-explicit-id
+#: src/app/components/compose-dock.tsx:336
+msgid "dock.collapse"
+msgstr "Replier"
+
+#. js-lingui-explicit-id
 #: src/app/pages/oauth.tsx:268
 msgid "oauth.title"
 msgstr "Connecter un assistant"
@@ -787,7 +797,7 @@ msgid "security.continue"
 msgstr "Reprendre là où vous étiez"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:266
+#: src/app/components/drafts-list.tsx:270
 msgid "drafts.continue"
 msgstr "Continuer à écrire"
 
@@ -862,7 +872,7 @@ msgid "admin.delete_title"
 msgstr "Supprimer {0} définitivement ?"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:211
+#: src/app/components/drafts-list.tsx:213
 msgid "drafts.delete"
 msgstr "Supprimer le brouillon"
 
@@ -1015,8 +1025,8 @@ msgid "mfa.save_first"
 msgstr "Téléchargez-les ou copiez-les d'abord"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:180
-#: src/app/components/drafts-list.tsx:261
+#: src/app/components/drafts-list.tsx:182
+#: src/app/components/drafts-list.tsx:265
 msgid "drafts.label"
 msgstr "Brouillon"
 
@@ -1135,20 +1145,20 @@ msgid "editor.formatting"
 msgstr "Mise en forme"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:247
-#: src/app/components/thread-reply.tsx:144
+#: src/app/components/compose-dock.tsx:275
+#: src/app/components/thread-reply.tsx:146
 #: src/app/pages/compose.tsx:43
 msgid "composer.title_forward"
 msgstr "Transférer"
 
 #. js-lingui-explicit-id
-#: src/app/components/thread-reply.tsx:196
+#: src/app/components/thread-reply.tsx:198
 #: src/app/pages/mailbox.tsx:378
 msgid "thread.forward"
 msgstr "Transférer"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:185
+#: src/app/components/drafts-list.tsx:187
 msgid "drafts.is_forward"
 msgstr "Transfert"
 
@@ -1169,7 +1179,7 @@ msgid "updates.how_clone"
 msgstr "Depuis votre copie du dépôt (un clone ou un fork) :"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:299
+#: src/app/components/compose-dock.tsx:342
 msgid "dock.expand"
 msgstr "Plein écran"
 
@@ -1230,7 +1240,7 @@ msgid "developers.docs_more"
 msgstr "Pour aller plus loin dans la documentation :"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:192
+#: src/app/components/drafts-list.tsx:194
 #: src/app/components/message-list.tsx:158
 msgid "list.has_attachments"
 msgstr "Contient des pièces jointes"
@@ -1348,8 +1358,8 @@ msgid "code.sdk"
 msgstr "SDK JavaScript"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:231
-#: src/app/components/thread-reply.tsx:128
+#: src/app/components/compose-dock.tsx:257
+#: src/app/components/thread-reply.tsx:130
 msgid "dock.kept"
 msgstr "Gardé dans les brouillons"
 
@@ -1593,7 +1603,7 @@ msgstr "Message introuvable"
 
 #. js-lingui-explicit-id
 #: src/app/actions/mail.ts:221
-#: src/app/components/compose-dock.tsx:333
+#: src/app/components/compose-dock.tsx:368
 msgid "done.sent"
 msgstr "Message envoyé."
 
@@ -1603,14 +1613,9 @@ msgid "admin.messages"
 msgstr "Messages"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:148
+#: src/app/components/compose-dock.tsx:172
 msgid "dock.label"
 msgstr "Messages en cours d'écriture"
-
-#. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:294
-msgid "dock.minimize"
-msgstr "Réduire"
 
 #. js-lingui-explicit-id
 #: src/app/pages/domains.tsx:123
@@ -1724,7 +1729,7 @@ msgid "admin.new_mailbox"
 msgstr "Nouvelle boîte mail"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:248
+#: src/app/components/compose-dock.tsx:276
 #: src/app/pages/compose.tsx:44
 msgid "composer.title_new"
 msgstr "Nouveau message"
@@ -1934,7 +1939,7 @@ msgid "developers.nothing_sent_yet_use"
 msgstr "Rien d'envoyé pour l'instant. Utilisez « Envoyer un événement de test » pour essayer votre récepteur."
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:265
+#: src/app/components/drafts-list.tsx:269
 msgid "drafts.nothing_written"
 msgstr "Rien d'écrit pour l'instant."
 
@@ -2015,7 +2020,8 @@ msgid "admin.only_applies_members_admins"
 msgstr "Ne concerne que les membres. Les administrateurs ouvrent toutes les boîtes mail."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:294
+#: src/app/components/compose-dock.tsx:258
+#: src/app/components/compose-dock.tsx:336
 msgid "dock.restore"
 msgstr "Ouvrir"
 
@@ -2026,7 +2032,7 @@ msgid "editor.open_link"
 msgstr "Ouvrir {0}"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:422
+#: src/app/components/compose-dock.tsx:457
 msgid "dock.to_panel"
 msgstr "Ouvrir dans un panneau"
 
@@ -2051,7 +2057,7 @@ msgid "thread.open_with_images"
 msgstr "Ouvrir avec les images"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:376
+#: src/app/components/compose-dock.tsx:409
 msgid "dock.loading"
 msgstr "Ouverture…"
 
@@ -2343,25 +2349,25 @@ msgid "signature.logo_replace"
 msgstr "Remplacer le logo"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:245
-#: src/app/components/thread-reply.tsx:144
+#: src/app/components/compose-dock.tsx:273
+#: src/app/components/thread-reply.tsx:146
 #: src/app/pages/compose.tsx:41
 msgid "composer.title_reply"
 msgstr "Répondre"
 
 #. js-lingui-explicit-id
-#: src/app/components/thread-reply.tsx:186
+#: src/app/components/thread-reply.tsx:188
 #: src/app/pages/mailbox.tsx:368
 msgid "thread.reply"
 msgstr "Répondre"
 
 #. js-lingui-explicit-id
-#: src/app/components/drafts-list.tsx:184
+#: src/app/components/drafts-list.tsx:186
 msgid "drafts.is_reply"
 msgstr "Réponse"
 
 #. js-lingui-explicit-id
-#: src/app/components/thread-reply.tsx:191
+#: src/app/components/thread-reply.tsx:193
 #: src/app/pages/mailbox.tsx:373
 msgid "thread.reply_all"
 msgstr "Répondre à tous"
@@ -2617,7 +2623,7 @@ msgid "errors.sending_disabled"
 msgstr "L'envoi depuis {0} est désactivé."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:329
+#: src/app/components/compose-dock.tsx:364
 #: src/app/components/compose-form.tsx:514
 msgid "composer.sending"
 msgstr "Envoi…"
@@ -2794,12 +2800,12 @@ msgid "action.starred"
 msgstr "Suivi"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:174
+#: src/app/components/compose-dock.tsx:198
 msgid "dock.replace"
 msgstr "En commencer un nouveau"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:159
+#: src/app/components/compose-dock.tsx:183
 msgid "dock.replace_title"
 msgstr "Commencer un autre message ?"
 
@@ -2874,11 +2880,11 @@ msgid "mfa.mismatch"
 msgstr "Ce code ne correspond pas. Utilisez le code le plus récent de votre application."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:212
+#: src/app/components/compose-dock.tsx:236
 #: src/app/components/drafts-list.tsx:19
 #: src/app/components/message-list.tsx:67
 #: src/app/components/thread-actions.tsx:22
-#: src/app/components/thread-reply.tsx:110
+#: src/app/components/thread-reply.tsx:112
 #: src/app/components/user-menu.tsx:35
 #: src/app/components/user-menu.tsx:37
 msgid "common.failed_connection"
@@ -2971,7 +2977,7 @@ msgid "developers.old_one_stops_working"
 msgstr "L'ancien cesse de fonctionner immédiatement : les envois échouent jusqu'à ce que votre récepteur utilise le nouveau."
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:161
+#: src/app/components/compose-dock.tsx:185
 msgid "dock.replace_body"
 msgstr "Celui que vous écrivez se ferme. Il est gardé dans les brouillons, vous pourrez le reprendre plus tard."
 
@@ -3061,9 +3067,9 @@ msgid "drafts.conflict"
 msgstr "Ce brouillon a été modifié dans une autre fenêtre. Quelle version gardez-vous ?"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:206
+#: src/app/components/compose-dock.tsx:230
 #: src/app/components/compose-form.tsx:345
-#: src/app/components/thread-reply.tsx:110
+#: src/app/components/thread-reply.tsx:112
 msgid "drafts.gone"
 msgstr "Ce brouillon a été envoyé ou supprimé dans une autre fenêtre."
 
@@ -3370,7 +3376,7 @@ msgid "thread.view"
 msgstr "Afficher"
 
 #. js-lingui-explicit-id
-#: src/app/components/compose-dock.tsx:335
+#: src/app/components/compose-dock.tsx:370
 msgid "dock.view"
 msgstr "Voir le message"
 
