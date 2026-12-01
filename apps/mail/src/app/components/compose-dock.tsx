@@ -498,7 +498,7 @@ export function ComposeFab({ mailboxId }: { mailboxId: string }) {
       aria-hidden={writing || undefined}
       style={{ bottom: `calc(${panels.length && !writing ? lift : 0}px + 1rem + env(safe-area-inset-bottom))` }}
       className={cn(
-        "fixed right-4 z-30 inline-flex h-14 items-center rounded-full bg-lime px-[18px] font-semibold text-lime-ink shadow-lg shadow-black/40 md:hidden",
+        "fixed right-4 z-30 inline-flex h-12 items-center rounded-full bg-lime px-3.5 font-semibold text-lime-ink shadow-lg shadow-black/40 md:hidden",
         "transition-[bottom,transform,opacity,background-color] duration-200 ease-out hover:bg-[#f0ff5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet active:scale-95 motion-reduce:transition-none",
         "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-75",
         writing && "pointer-events-none scale-75 opacity-0",
@@ -508,7 +508,7 @@ export function ComposeFab({ mailboxId }: { mailboxId: string }) {
       <span
         className={cn(
           "overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 ease-out motion-reduce:transition-none",
-          compact ? "ml-0 max-w-0 opacity-0" : "ml-2 max-w-40 opacity-100",
+          compact ? "ml-0 max-w-0 opacity-0" : "mr-1 ml-2 max-w-40 opacity-100",
         )}
       >
         {label}
