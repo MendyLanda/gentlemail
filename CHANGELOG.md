@@ -11,7 +11,7 @@ Everything that changed in GentleMail, newest first. This file is the record of 
 ## Unreleased
 
 ### Changed
-- Rounder corners across the webmail: buttons, fields, menus, dialogs, cards and notices go from 4 px to 8 px corners. (PRLINK)
+- Rounder corners across the webmail: buttons, fields, menus, dialogs, cards and notices go from 4 px to 8 px corners. ([#58](https://github.com/Softwaiz/gentlemail/pull/58))
 
 ## 0.8.1 (2026-11-25)
 
