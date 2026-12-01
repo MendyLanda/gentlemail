@@ -506,7 +506,7 @@ export function ComposeForm({
           onClick={() => (hasContent() ? setConfirmDiscard(true) : discard())}
           aria-label={t({ id: "composer.discard", message: "Discard" })}
           title={t({ id: "composer.discard", message: "Discard" })}
-          className={cn("text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive", variant === "panel" && "size-9 px-0")}
+          className={cn("text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive", variant === "panel" && "size-9 rounded-full px-0")}
         >
           {variant === "panel" ? <Trash2 /> : t({ id: "composer.discard", message: "Discard" })}
         </Button>

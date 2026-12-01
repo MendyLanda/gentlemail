@@ -219,7 +219,7 @@ function DeleteButton({ onClick, className }: { onClick: () => void; className?:
           onClick={onClick}
           aria-label={label}
           className={cn(
-            "grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive focus-visible:outline-2 focus-visible:outline-destructive active:bg-destructive/15",
+            "grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive focus-visible:outline-2 focus-visible:outline-destructive active:bg-destructive/15",
             className,
           )}
         >

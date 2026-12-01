@@ -150,7 +150,7 @@ export function ThreadReply({ mailboxId, userId, replyTo, forward, draftId }: { 
               onClick={close}
               aria-label={t({ id: "dock.close", message: "Close (kept in Drafts)" })}
               title={t({ id: "dock.close", message: "Close (kept in Drafts)" })}
-              className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet active:scale-95"
+              className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet active:scale-95"
             >
               <X className="size-4" />
             </button>

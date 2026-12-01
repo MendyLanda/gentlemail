@@ -394,7 +394,7 @@ function HeaderButton({ label, onClick, className, children }: { label: string; 
       aria-label={label}
       title={label}
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet active:scale-95 [&_svg]:size-4",
+        "grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet active:scale-95 [&_svg]:size-4",
         className,
       )}
     >
