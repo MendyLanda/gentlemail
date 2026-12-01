@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "@/app/components/ui/tooltip";
 import { Forward, Reply, ReplyAll, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { navigate } from "rwsdk/client";
@@ -145,15 +146,16 @@ export function ThreadReply({ mailboxId, userId, replyTo, forward, draftId }: { 
             <span className="min-w-0 flex-1 truncate font-medium">
               {shown?.mode === "forward" ? t({ id: "composer.title_forward", message: "Forward" }) : t({ id: "composer.title_reply", message: "Reply" })}
             </span>
+            <Hint label={t({ id: "dock.close", message: "Close (kept in Drafts)" })}>
             <button
               type="button"
               onClick={close}
               aria-label={t({ id: "dock.close", message: "Close (kept in Drafts)" })}
-              title={t({ id: "dock.close", message: "Close (kept in Drafts)" })}
               className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet active:scale-95"
             >
               <X className="size-4" />
             </button>
+            </Hint>
           </div>
           {shown ? (
             <Composer

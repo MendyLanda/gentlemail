@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "@/app/components/ui/tooltip";
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from "@lexical/html";
 import { $createLinkNode, $isAutoLinkNode, $isLinkNode, $toggleLink, AutoLinkNode, LinkNode } from "@lexical/link";
 import { $isListNode, INSERT_ORDERED_LIST_COMMAND, INSERT_UNORDERED_LIST_COMMAND, ListItemNode, ListNode, REMOVE_LIST_COMMAND } from "@lexical/list";
@@ -432,10 +433,9 @@ function Toolbar() {
       {groups.map((group, i) => (
         <div key={i} className={cn("flex shrink-0 items-center gap-0.5", i > 0 && "ml-1 border-l pl-1.5")}>
           {group.map(({ icon: Icon, label, keys, active, run }) => (
+            <Hint key={label} label={label} keys={keys}>
             <button
-              key={label}
               type="button"
-              title={keys ? `${label} (${keys})` : label}
               aria-label={label}
               aria-pressed={active === undefined ? undefined : active}
               // Keep the selection in the text while clicking.
@@ -448,6 +448,7 @@ function Toolbar() {
             >
               <Icon className="size-3.5" />
             </button>
+            </Hint>
           ))}
         </div>
       ))}
@@ -708,9 +709,11 @@ function LinkCard({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
             {edit.key ? t({ id: "common.save", message: "Save" }) : t({ id: "editor.add", message: "Add" })}
           </button>
           {edit.key && (
-            <button type="button" onClick={() => removeLink(edit.key!)} title={t({ id: "editor.remove_link", message: "Remove link" })} aria-label={t({ id: "editor.remove_link", message: "Remove link" })} className={cn(button, "px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground")}>
+            <Hint label={t({ id: "editor.remove_link", message: "Remove link" })}>
+            <button type="button" onClick={() => removeLink(edit.key!)} aria-label={t({ id: "editor.remove_link", message: "Remove link" })} className={cn(button, "px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground")}>
               <Unlink className="size-3.5" />
             </button>
+            </Hint>
           )}
         </>
       ) : (
@@ -727,6 +730,7 @@ function LinkCard({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
               <span className="truncate underline underline-offset-2">{shownUrl(view.url)}</span>
             </a>
             <span className="mx-0.5 h-5 border-l" aria-hidden />
+            <Hint label={t({ id: "editor.edit_link", message: "Edit link" })}>
             <button
               type="button"
               onClick={() => {
@@ -734,21 +738,22 @@ function LinkCard({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
                 setHover(null);
                 setEdit({ key: view.key, draft: shownUrl(view.url), rect: null });
               }}
-              title={t({ id: "editor.edit_link", message: "Edit link" })}
               aria-label={t({ id: "editor.edit_link", message: "Edit link" })}
               className={cn(button, "px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground")}
             >
               <Pencil className="size-3.5" />
             </button>
+            </Hint>
+            <Hint label={t({ id: "editor.remove_link", message: "Remove link" })}>
             <button
               type="button"
               onClick={() => removeLink(view.key)}
-              title={t({ id: "editor.remove_link", message: "Remove link" })}
               aria-label={t({ id: "editor.remove_link", message: "Remove link" })}
               className={cn(button, "px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground")}
             >
               <Unlink className="size-3.5" />
             </button>
+            </Hint>
           </>
         )
       )}

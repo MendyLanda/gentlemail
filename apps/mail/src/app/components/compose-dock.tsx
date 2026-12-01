@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "@/app/components/ui/tooltip";
 import { ChevronDown, Maximize2, Minimize2, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { navigate } from "rwsdk/client";
@@ -388,18 +389,19 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
 
 function HeaderButton({ label, onClick, className, children }: { label: string; onClick: () => void; className?: string; children: React.ReactNode }) {
   return (
-    <button
+    <Hint label={label}>
+      <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      title={label}
       className={cn(
         "grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-violet active:scale-95 [&_svg]:size-4",
         className,
       )}
     >
       {children}
-    </button>
+      </button>
+    </Hint>
   );
 }
 

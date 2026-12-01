@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "@/app/components/ui/tooltip";
 import { Check, CloudOff, Loader2, Paperclip, Send, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { navigate } from "rwsdk/client";
@@ -472,8 +473,8 @@ export function ComposeForm({
       )}
       </div>
       <div className={cn("flex flex-wrap items-center gap-3 border-t bg-muted/40 py-3", variant === "panel" ? "px-3" : "px-5")}>
+        <Hint label={t({ id: "composer.attach", message: "Attach files" })}>
         <label
-          title={t({ id: "composer.attach", message: "Attach files" })}
           className="inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/50"
         >
           <Paperclip className="size-4" />
@@ -492,6 +493,7 @@ export function ComposeForm({
             }}
           />
         </label>
+        </Hint>
         <span className={cn("min-w-0 truncate text-xs text-muted-foreground", variant === "panel" && "hidden")}>
           {files.length
             ? t({ id: "drafts.files_total", message: `${formatBytes(total)} of 25 MB` })
@@ -499,17 +501,18 @@ export function ComposeForm({
         </span>
         <span className="flex-1" />
         {place && <SaveStatus state={state} />}
+        <Hint label={t({ id: "composer.discard", message: "Discard" })}>
         <Button
           type="button"
           variant="ghost"
           disabled={discarding}
           onClick={() => (hasContent() ? setConfirmDiscard(true) : discard())}
           aria-label={t({ id: "composer.discard", message: "Discard" })}
-          title={t({ id: "composer.discard", message: "Discard" })}
           className={cn("text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive", variant === "panel" && "size-9 rounded-full px-0")}
         >
           {variant === "panel" ? <Trash2 /> : t({ id: "composer.discard", message: "Discard" })}
         </Button>
+        </Hint>
         <Button type="submit" className={cn(variant === "panel" ? "min-w-24" : "min-w-28")} disabled={pending || uploading > 0}>
           <Send /> {pending ? t({ id: "composer.sending", message: "Sending…" }) : t({ id: "composer.send", message: "Send" })}
         </Button>
