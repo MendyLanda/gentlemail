@@ -178,6 +178,7 @@ export function ComposeDock({ userId }: { userId: string }) {
       <div
         aria-label={t({ id: "dock.label", message: "Messages being written" })}
         role="region"
+        data-dock
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-row-reverse items-end gap-3 md:right-6 md:left-auto"
       >
         {/* Panels leave with their own motion before they're gone; reduced motion keeps only the fades. */}
@@ -530,7 +531,7 @@ export function ComposeFab({ mailboxId }: { mailboxId: string }) {
 
   // Above the collapsed message's bar, however tall it is.
   useEffect(() => {
-    const region = document.querySelector<HTMLElement>('[aria-label="Messages being written"]');
+    const region = document.querySelector<HTMLElement>("[data-dock]");
     if (!region) return;
     const ro = new ResizeObserver(() => setLift(region.offsetHeight));
     ro.observe(region);
