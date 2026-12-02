@@ -121,7 +121,7 @@ export function ShellView({ user, groups, mailboxId, unread = {}, folder, flash,
               <a
                 href={`/mb/${current.id}/compose`}
                 aria-label={t({ id: "shell.new_message", message: "New message" })}
-                className="grid size-9 place-items-center rounded-md bg-lime text-lime-ink md:hidden"
+                className="grid size-9 place-items-center rounded-full bg-lime text-lime-ink md:hidden"
               >
                 <PenLine className="size-4" />
               </a>
