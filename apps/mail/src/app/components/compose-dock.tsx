@@ -2,7 +2,7 @@
 
 import { Hint } from "@/app/components/ui/tooltip";
 import { ChevronDown, Maximize2, Minimize2, PenLine, X } from "lucide-react";
-import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from "motion/react";
+import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { navigate } from "rwsdk/client";
 import { toast } from "sonner";
@@ -216,6 +216,16 @@ export function ComposeDock({ userId }: { userId: string }) {
   );
 }
 
+/** The window's size, kept up to date: the panel's open height follows it (a phone's keyboard, a rotated screen). */
+const onResize = (fn: () => void) => {
+  addEventListener("resize", fn);
+  return () => removeEventListener("resize", fn);
+};
+const useViewport = () => ({
+  height: useSyncExternalStore(onResize, () => innerHeight, () => 800),
+  phone: useSyncExternalStore(onResize, phone, () => false),
+});
+
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
@@ -297,6 +307,12 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
   }, []);
 
   const ease = [0.2, 0, 0, 1] as const;
+  // Open: as tall as fits (the whole screen on a phone). Collapsed: only the header. Motion runs the
+  // change both ways, so the panel slides up out of its bar and back down into it.
+  const view = useViewport();
+  const still = useReducedMotion();
+  const height = min ? headerHeight : view.phone ? view.height : Math.min(644, view.height - 64);
+  const slide = { height: still ? { duration: 0 } : { duration: 0.3, ease } };
   // Growing out of the button: the clip goes from the button's shape to the whole screen. Once
   // grown there's no clip at all, which would cut the shadow.
   const grow = useMotionValue(from ? 0 : 1);
@@ -325,26 +341,20 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
           dock.minimize(panel.key);
         }
       }}
-      // Open: as tall as fits. Collapsed: only the header, so the panel slides down to it.
-      style={{ ["--header-h" as string]: `${headerHeight}px`, clipPath }}
-      initial={from ? false : { opacity: 0, y: 24 }}
+      style={{ clipPath }}
+      initial={from ? false : { opacity: 0, y: 24, height }}
       animate={
         sending
-          ? { opacity: 0, y: 32, transition: { duration: 0.2, ease }, transitionEnd: { visibility: "hidden" } }
-          : {
-              opacity: 1,
-              y: 0,
-              visibility: "visible",
-              transition: { duration: 0.2, ease },
-            }
+          ? { opacity: 0, y: 32, height, transition: { duration: 0.2, ease, ...slide }, transitionEnd: { visibility: "hidden" } }
+          : { opacity: 1, y: 0, height, visibility: "visible", transition: { duration: 0.2, ease, ...slide } }
       }
       exit={{ opacity: 0, y: 32, transition: { duration: 0.18, ease: "easeIn" } }}
       className={cn(
-        "pointer-events-auto flex flex-col overflow-hidden border bg-card shadow-2xl shadow-black/40 transition-[height] duration-250 ease-out motion-reduce:transition-none",
+        "pointer-events-auto flex flex-col overflow-hidden border bg-card shadow-2xl shadow-black/40",
         "md:w-[540px] md:rounded-t-xl md:border-b-0",
-        min ? "h-(--header-h)" : "md:h-[min(644px,calc(100dvh-4rem))]",
         // A phone: the sheet covers the screen; collapsed, its header is a bar along the bottom.
-        min ? "max-md:w-full max-md:rounded-t-xl" : "max-md:fixed max-md:inset-0 max-md:w-full max-md:border-0",
+        "max-md:w-full",
+        min ? "max-md:rounded-t-xl" : "max-md:border-0",
         sending && "pointer-events-none",
       )}
     >
@@ -372,7 +382,9 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
           onClick={() => dock.minimize(panel.key, !min)}
         >
           {/* One chevron that turns: down collapses, up opens. */}
-          <ChevronDown className={cn("transition-transform duration-250 motion-reduce:transition-none", min && "rotate-180")} />
+          <motion.span className="grid place-items-center" initial={false} animate={{ rotate: min ? 180 : 0 }} transition={{ duration: 0.3, ease }}>
+            <ChevronDown />
+          </motion.span>
         </HeaderButton>
         <HeaderButton label={t({ id: "dock.expand", message: "Full screen" })} onClick={expand} className="max-md:hidden">
           <Maximize2 />
