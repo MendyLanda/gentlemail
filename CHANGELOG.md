@@ -10,6 +10,8 @@ Everything that changed in GentleMail, newest first. This file is the record of 
 
 ## Unreleased
 
+## 0.9.0 (2026-12-02)
+
 ### Added
 - Drafts. What you write is saved as you write it, and is there when you come back, on any device: closing the tab, reloading, losing the connection or being signed out no longer loses a message. **Drafts** below **Sent** lists yours; a reply being written shows at the end of its conversation, and **Reply** opens it. Files are uploaded when you add them and kept with the draft. Two windows on the same draft never overwrite each other: the second asks which version to keep. Delete drafts from the list without opening them: one with its trash button (also on a reply's draft in its conversation), or several selected at once, with **Undo** for a few seconds. Drafts are private to the person writing them. See [Drafts](https://gentlemail.dev/docs/guides/drafts/). ([#57](https://github.com/Softwaiz/gentlemail/pull/57))
 
