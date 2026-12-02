@@ -10,6 +10,9 @@ Everything that changed in GentleMail, newest first. This file is the record of 
 
 ## Unreleased
 
+### Changed
+- Rounder corners across the webmail: every corner is about 4 px rounder (buttons and fields 8 px instead of 4, dialogs and cards 10 to 12 px instead of 6 to 8). Buttons that are only an icon are round: the actions on a message row, the menu and New message buttons on phones, a dialog's close button. On a phone, the buttons for selected messages show their name in a tooltip, and the red one (Trash, Delete forever) keeps its word. ([#58](https://github.com/Softwaiz/gentlemail/pull/58))
+
 ## 0.8.1 (2026-11-25)
 
 ### Fixed
