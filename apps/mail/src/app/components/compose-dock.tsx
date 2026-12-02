@@ -402,6 +402,7 @@ function Panel({ panel, userId }: { panel: DockPanel; userId: string }) {
                 data={data}
                 userId={userId}
                 variant="panel"
+                slot={panel.key}
                 api={api}
                 onSubject={setSubject}
                 events={{

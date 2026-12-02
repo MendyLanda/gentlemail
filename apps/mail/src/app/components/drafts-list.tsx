@@ -2,7 +2,6 @@
 
 import { Forward, Paperclip, Reply, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { navigate } from "rwsdk/client";
 import { toast } from "sonner";
 import { type DeleteResult, deleteDrafts, restoreDrafts } from "@/app/actions/drafts";
 import { dock } from "@/app/components/compose-dock";
@@ -18,11 +17,9 @@ const UNDO_MS = 6000;
 
 const failed = () => t({ id: "common.failed_connection", message: "That didn't work. Check your connection and try again." });
 
-/** Draws the page again from the server, in place: the sidebar's count follows. */
-const refresh = () => navigate(location.pathname + location.search, { history: "replace", info: { scrollToTop: false } });
-
 /**
- * Deletes drafts at once and offers Undo for a few seconds. `hide` and `show` move the rows
+ * Deletes drafts at once and offers Undo for a few seconds. Both are actions: the page is drawn again
+ * from the server after each (the sidebar's count follows). `hide` and `show` move the rows
  * out of and back into the list; the server already hides deleted drafts everywhere else.
  */
 export function useDeleteDrafts(mailboxId: string, hide: (ids: string[]) => void, show: (ids: string[]) => void) {
@@ -49,14 +46,12 @@ export function useDeleteDrafts(mailboxId: string, hide: (ids: string[]) => void
             const back = await restoreDrafts({ mailboxId, ids: done });
             if (!back.ok) return void toast.error(back.error);
             show(back.ids);
-            await refresh();
           } catch {
             toast.error(failed());
           }
         },
       },
     });
-    await refresh();
   };
 }
 
@@ -164,7 +159,10 @@ export function DraftsList({ mailboxId, items }: { mailboxId: string; items: Dra
                   <Checkbox
                     checked={selected.has(d.id)}
                     onCheckedChange={(v) => toggle(d.id, !!v)}
-                    aria-label={t({ id: "drafts.select_one", message: `Select ${d.subject || d.to || "draft"}` })}
+                    aria-label={(() => {
+                      const name = d.subject || d.to;
+                      return name ? t({ id: "drafts.select_one", message: `Select ${name}` }) : t({ id: "drafts.select_untitled", message: "Select draft" });
+                    })()}
                   />
                   <a
                     href={d.threadId ? `/mb/${mailboxId}/thread/${d.threadId}?draft=${d.id}` : `/mb/${mailboxId}/compose?draft=${d.id}`}

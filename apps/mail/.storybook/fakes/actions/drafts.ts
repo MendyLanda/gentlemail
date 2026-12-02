@@ -3,15 +3,18 @@ import { answer } from "../server";
 
 /*
  * Specific answers for src/app/actions/drafts.ts. Saving answers with a made-up draft and a version
- * one higher each time; files are kept in memory for the story.
+ * one higher each time; files are kept in memory for the story. A draft whose id starts with
+ * "deleted-" was deleted from the list in another window, until restoreDrafts brings it back.
  */
 
 let version = 0;
 let files: { id: string; filename: string; content_type: string; size: number }[] = [];
+const deleted = new Set<string>();
 const failed = (r: DraftResult | { ok: false; error: string }): DraftResult => ("ok" in r ? { status: "error", error: r.error } : r);
 
 export const saveDraft = async (input: { id: string | null }): Promise<DraftResult> => {
   console.info("[fake] saveDraft");
+  if (input.id?.startsWith("deleted-") && !deleted.has(`back:${input.id}`)) return { status: "deleted" };
   return failed(await answer<DraftResult>({ status: "saved", id: input.id ?? "draft-1", version: ++version }));
 };
 
@@ -39,5 +42,6 @@ export const deleteDrafts = async (input: { ids: string[] }) => {
 
 export const restoreDrafts = async (input: { ids: string[] }) => {
   console.info("[fake] restoreDrafts", input.ids.length);
+  for (const id of input.ids) deleted.add(`back:${id}`);
   return answer({ ok: true as const, ids: input.ids });
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { type ComposeEvents, ComposeForm, type ComposerApi, type ComposerVariant } from "@/app/components/compose-form";
 import { RichEditor } from "@/app/components/rich-editor";
 import { Badge } from "@/app/components/ui/badge";
@@ -25,6 +25,7 @@ export function Composer({
   api,
   events,
   onSubject,
+  slot,
 }: {
   data: ComposerData;
   userId: string;
@@ -33,24 +34,32 @@ export function Composer({
   events?: ComposeEvents;
   /** The subject as it's typed (a panel shows it in its header). */
   onSubject?: (subject: string) => void;
+  /** A panel's own key: its unsaved text is kept apart from other new messages'. */
+  slot?: string;
 }) {
   const compact = variant !== "page";
   const [copies, setCopies] = useState(!compact || !!(data.cc || data.bcc));
+  // The same object from one render to the next: the form's timers and page events hang on it.
+  const place = useMemo(
+    () => ({
+      userId,
+      mailboxId: data.mailboxId,
+      id: data.draft.id,
+      version: data.draft.version,
+      files: data.draft.files,
+      mode: data.mode,
+      originalId: data.original?.id ?? null,
+      slot,
+    }),
+    [userId, data, slot],
+  );
   return (
     <ComposeForm
       discardHref={discardHrefOf(data)}
       variant={variant}
       api={api}
       events={events}
-      draft={{
-        userId,
-        mailboxId: data.mailboxId,
-        id: data.draft.id,
-        version: data.draft.version,
-        files: data.draft.files,
-        mode: data.mode,
-        originalId: data.original?.id ?? null,
-      }}
+      draft={place}
     >
       <input type="hidden" name="mailbox_id" value={data.mailboxId} />
       {data.original && <input type="hidden" name="original" value={data.original.id} />}

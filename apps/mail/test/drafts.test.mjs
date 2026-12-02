@@ -109,6 +109,21 @@ describe("saving", () => {
     assert.equal(forced.status, "saved");
     assert.equal((await db.prepare("SELECT subject FROM drafts WHERE id = ?").bind(a.id).first()).subject, "three");
   });
+
+  test("an older window that empties the draft doesn't delete newer text", async () => {
+    const a = await save({ subject: "first" });
+    await save({ subject: "newer, from another window" }, { id: a.id, version: a.version });
+    const stale = await save({}, { id: a.id, version: a.version });
+    assert.equal(stale.status, "conflict");
+    assert.equal((await db.prepare("SELECT subject FROM drafts WHERE id = ?").bind(a.id).first()).subject, "newer, from another window");
+  });
+
+  test("each save answers with the version it wrote", async () => {
+    const a = await save({ subject: "v" });
+    const b = await save({ subject: "v2" }, { id: a.id, version: a.version });
+    assert.equal(b.version, a.version + 1);
+    assert.equal((await db.prepare("SELECT version FROM drafts WHERE id = ?").bind(a.id).first()).version, b.version);
+  });
 });
 
 describe("privacy", () => {
@@ -266,9 +281,10 @@ describe("deleting from the list", () => {
     const b = await upload(null, [["b.txt", "b"]]);
     const r = await del([a.id, b.id]);
     assert.deepEqual([...r.ids].sort(), [a.id, b.id].sort());
-    // Hidden everywhere: saving to it, adding files, opening it.
-    assert.equal((await save({ subject: "again" }, { id: a.id, version: a.version })).status, "gone");
-    assert.equal((await upload(b.id, [["c.txt", "c"]])).status, "gone");
+    // Hidden everywhere: saving to it, adding files, opening it. A composer still open on it is told
+    // it was deleted (not sent), so it doesn't quietly make a new draft of it.
+    assert.equal((await save({ subject: "again" }, { id: a.id, version: a.version })).status, "deleted");
+    assert.equal((await upload(b.id, [["c.txt", "c"]])).status, "deleted");
     const page = await request(`/mb/mb1/drafts`, { headers: { Cookie: `kb_session=${S1}` } });
     assert.ok(!(await page.text()).includes("delete a"));
     const back = await undo([a.id, b.id]);

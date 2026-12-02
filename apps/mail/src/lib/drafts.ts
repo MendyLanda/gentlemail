@@ -98,16 +98,21 @@ export async function purgeDeletedDrafts(at = Date.now(), max = 100) {
   return results.length;
 }
 
+const SWEEP_CURSOR = "draft_files_sweep_cursor";
+
 /**
  * Hourly: deletes uploads that no draft holds a day after they were made (an upload whose draft
  * was never saved, a draft deleted while a file was on its way, a mailbox or person deleted).
+ * Each run looks at a few pages and carries on from there the next hour, starting over at the end.
  */
 export async function purgeOrphanDraftFiles(at = Date.now(), maxPages = 5) {
   const cutoff = at - ORPHAN_AFTER_MS;
-  let cursor: string | undefined;
+  const kept = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(SWEEP_CURSOR).first<{ value: string }>();
+  let cursor: string | undefined = kept?.value || undefined;
   let removed = 0;
   for (let page = 0; page < maxPages; page++) {
-    const list = await env.MAIL_BUCKET.list({ prefix: "drafts/", cursor });
+    // A cursor kept from the last run that storage no longer takes: start over.
+    const list = await env.MAIL_BUCKET.list({ prefix: "drafts/", cursor }).catch(() => env.MAIL_BUCKET.list({ prefix: "drafts/" }));
     const old = list.objects.filter((o) => o.uploaded.getTime() < cutoff).map((o) => o.key);
     const held = new Set<string>();
     for (const part of chunks(old)) {
@@ -119,9 +124,12 @@ export async function purgeOrphanDraftFiles(at = Date.now(), maxPages = 5) {
     const orphans = old.filter((k) => !held.has(k));
     await deleteStored(orphans);
     removed += orphans.length;
-    if (!list.truncated) break;
-    cursor = list.cursor;
+    cursor = list.truncated ? list.cursor : undefined;
+    if (!cursor) break;
   }
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    .bind(SWEEP_CURSOR, cursor ?? "")
+    .run();
   return removed;
 }
 

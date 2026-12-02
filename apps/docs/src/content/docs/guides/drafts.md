@@ -53,7 +53,7 @@ You don't need to open a draft to delete it:
 - **One**: the trash button on its row in **Drafts** (on a computer it shows when you point at the row), or on the draft at the end of its conversation.
 - **Several**: tick their boxes, or the box at the top to select them all, then **Delete**.
 
-A notice says the draft is deleted, with **Undo** for a few seconds. After that, the draft and its files are removed for good a few minutes later.
+A notice says the draft is deleted, with **Undo** for a few seconds. After that, the draft and its files are removed for good a few minutes later. If the draft is still open somewhere (another tab, a panel), it says so there and saves nothing more until you choose **Keep it**, which brings it back.
 
 ## Who sees them
 

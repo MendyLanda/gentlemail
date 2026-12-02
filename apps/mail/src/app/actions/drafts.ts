@@ -1,7 +1,7 @@
 "use server";
 
 import { env } from "cloudflare:workers";
-import { requestInfo, serverQuery } from "rwsdk/worker";
+import { requestInfo, serverAction, serverQuery } from "rwsdk/worker";
 import { signedIn } from "@/app/actions/guards";
 import { COMPOSER_HTML_LIMIT, COMPOSER_RAW_LIMIT, cleanComposerHtml, composerText } from "@/lib/compose-html";
 import { type MessageRow, getMailboxForUser } from "@/lib/db";
@@ -20,9 +20,9 @@ import { byteLength, chunks, newId, now } from "@/lib/util";
 import { t } from "@lingui/core/macro";
 
 /*
- * Saving a draft happens while the person writes, so these are POST queries: like actions they
- * change data and check access, but the page isn't drawn again after each one (an action's would be,
- * a moment after every pause in typing).
+ * Saving a draft and adding or removing its files happen while the person writes, so those are POST
+ * queries: like actions they change data and check access, but the page (and the composer on it) isn't
+ * drawn again after each one. Deleting, restoring and discarding are actions: the page shows the result.
  */
 
 export type DraftFields = { to: string; cc: string; bcc: string; subject: string; html: string; body: string; signature: boolean };
@@ -34,6 +34,8 @@ export type DraftResult =
   | { status: "conflict"; theirs: DraftFields & { version: number } }
   /** Sent or discarded elsewhere. */
   | { status: "gone" }
+  /** Deleted from the Drafts list: Undo there, or Keep it here, brings it back. */
+  | { status: "deleted" }
   | { status: "error"; error: string };
 
 type Where = { mailboxId: string; id: string | null; mode: string | null; originalId: string | null };
@@ -59,6 +61,14 @@ async function load(w: Pick<Where, "mailboxId" | "id">) {
   if (!mailbox) return null;
   const draft = w.id ? await getDraft(user, mailbox.id, w.id) : null;
   return { user, mailbox, draft };
+}
+
+/** No draft under that id: deleted from the list (still there for Undo), or gone for good. */
+async function missing(userId: string, mailboxId: string, id: string): Promise<DraftResult> {
+  const row = await env.DB.prepare("SELECT 1 FROM drafts WHERE id = ? AND mailbox_id = ? AND user_id = ? AND deleted_at IS NOT NULL")
+    .bind(id, mailboxId, userId)
+    .first();
+  return row ? { status: "deleted" } : { status: "gone" };
 }
 
 /** A new, empty draft: the message it replies to or forwards must be in the same mailbox. */
@@ -137,10 +147,12 @@ export const saveDraft = serverQuery([
     if (!found) return noAccess();
     const { user, mailbox } = found;
     let draft = found.draft;
-    if (input.id && !draft) return { status: "gone" };
+    if (input.id && !draft) return missing(user.id, mailbox.id, input.id);
 
     const fields = await cleanFields(input.fields);
     if (!fields) return tooLong();
+    // Checked before anything is written or deleted: an older window never undoes a newer save.
+    if (draft && !input.force && draft.version !== input.version) return { status: "conflict", theirs: { ...fieldsOf(draft), version: draft.version } };
     const files = draft ? await draftFiles(draft.id) : [];
 
     // An empty draft is never kept.
@@ -150,12 +162,13 @@ export const saveDraft = serverQuery([
     }
 
     if (!draft) draft = await createDraft(user.id, mailbox.id, input);
-    else if (!input.force && draft.version !== input.version) return { status: "conflict", theirs: { ...fieldsOf(draft), version: draft.version } };
 
-    const res = await env.DB.prepare(
+    // The version written is the one returned, in the same statement: never another window's.
+    const saved = await env.DB.prepare(
       `UPDATE drafts SET to_text = ?, cc_text = ?, bcc_text = ?, subject = ?, html = ?, body = ?, signature = ?,
          version = version + 1, updated_at = ?
-       WHERE id = ? AND user_id = ? AND deleted_at IS NULL ${input.force ? "" : "AND version = ?"}`,
+       WHERE id = ? AND user_id = ? AND deleted_at IS NULL ${input.force ? "" : "AND version = ?"}
+       RETURNING version`,
     )
       .bind(
         fields.to,
@@ -170,14 +183,13 @@ export const saveDraft = serverQuery([
         user.id,
         ...(input.force ? [] : [draft.version]),
       )
-      .run();
-    if (!res.meta.changes) {
+      .first<{ version: number }>();
+    if (!saved) {
       // Another window saved between the read and the write.
       const latest = await getDraft(user, mailbox.id, draft.id);
-      return latest ? { status: "conflict", theirs: { ...fieldsOf(latest), version: latest.version } } : { status: "gone" };
+      return latest ? { status: "conflict", theirs: { ...fieldsOf(latest), version: latest.version } } : missing(user.id, mailbox.id, draft.id);
     }
-    const saved = await env.DB.prepare("SELECT version FROM drafts WHERE id = ?").bind(draft.id).first<{ version: number }>();
-    return { status: "saved", id: draft.id, version: saved?.version ?? null };
+    return { status: "saved", id: draft.id, version: saved.version };
   },
 ], { method: "POST" });
 
@@ -192,7 +204,7 @@ export const addDraftFiles = serverQuery([
     const w: Where = { mailboxId: str("mailbox_id") ?? "", id: str("draft_id"), mode: str("mode"), originalId: str("original") };
     const found = await load(w);
     if (!found) return noAccess();
-    if (w.id && !found.draft) return { status: "gone" };
+    if (w.id && !found.draft) return missing(found.user.id, found.mailbox.id, w.id);
 
     const incoming = form.getAll("files").filter((f): f is File => typeof f !== "string" && f.size > 0);
     const existing = found.draft ? await draftFiles(found.draft.id) : [];
@@ -233,7 +245,7 @@ export const removeDraftFile = serverQuery([
   async (input: { mailboxId: string; id: string; fileId: string }): Promise<DraftResult> => {
     const found = await load(input);
     if (!found) return noAccess();
-    if (!found.draft) return { status: "gone" };
+    if (!found.draft) return missing(found.user.id, found.mailbox.id, input.id);
     const file = (await draftFiles(found.draft.id)).find((f) => f.id === input.fileId);
     if (file) {
       await env.DB.prepare("DELETE FROM draft_files WHERE id = ?").bind(file.id).run();
@@ -244,7 +256,7 @@ export const removeDraftFile = serverQuery([
 ], { method: "POST" });
 
 /** Deletes the draft and its files. Already gone counts as done. */
-export const discardDraft = serverQuery([
+export const discardDraft = serverAction([
   signedIn,
   async (input: { mailboxId: string; id: string }): Promise<DraftResult> => {
     const found = await load(input);
@@ -252,7 +264,7 @@ export const discardDraft = serverQuery([
     if (found.draft) await deleteDraft(found.draft);
     return { status: "saved", id: null, version: null };
   },
-], { method: "POST" });
+]);
 
 export type DeleteResult = { ok: true; ids: string[] } | { ok: false; error: string };
 
@@ -278,13 +290,13 @@ async function markDeleted(mailboxId: string, ids: string[], deleted: number | n
  * Deletes drafts from the list without opening them. They're hidden at once and removed for good,
  * with their files, a few minutes later, so Undo can bring them back meanwhile.
  */
-export const deleteDrafts = serverQuery([
+export const deleteDrafts = serverAction([
   signedIn,
   async (input: { mailboxId: string; ids: string[] }): Promise<DeleteResult> => markDeleted(input.mailboxId, input.ids, now()),
-], { method: "POST" });
+]);
 
 /** Undo: brings back drafts deleted from the list, if they're not removed for good yet. */
-export const restoreDrafts = serverQuery([
+export const restoreDrafts = serverAction([
   signedIn,
   async (input: { mailboxId: string; ids: string[] }): Promise<DeleteResult> => markDeleted(input.mailboxId, input.ids, null),
-], { method: "POST" });
+]);

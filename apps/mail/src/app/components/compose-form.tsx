@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { navigate } from "rwsdk/client";
 import { toast } from "sonner";
 import { sendMessage } from "@/app/actions/mail";
-import { type DraftFields, type DraftResult, addDraftFiles, discardDraft, removeDraftFile, saveDraft } from "@/app/actions/drafts";
+import { type DraftFields, type DraftResult, addDraftFiles, discardDraft, removeDraftFile, restoreDrafts, saveDraft } from "@/app/actions/drafts";
 import { FormError } from "@/app/components/action-form";
 import type { ActionResult } from "@/app/actions/guards";
 import {
@@ -36,9 +36,11 @@ export type DraftPlace = {
   files: DraftFile[];
   mode: "reply" | "forward" | null;
   originalId: string | null;
+  /** Several new messages can be written at once (panels): each keeps its own copy in the browser. */
+  slot?: string;
 };
 
-export type SaveState = "idle" | "saving" | "saved" | "failed" | "conflict";
+export type SaveState = "idle" | "saving" | "saved" | "failed" | "conflict" | "deleted";
 
 /** Where the composer is drawn: its own page, a panel docked at the bottom right, or inside a conversation. */
 export type ComposerVariant = "page" | "panel" | "inline";
@@ -70,7 +72,7 @@ const FILES_LIMIT = 25 * 1024 * 1024;
 type Local = { fields: DraftFields; base: number | null; at: number };
 
 const localKey = (p: DraftPlace, id: string | null) =>
-  `gentlemail:draft:${p.userId}:${p.mailboxId}:${id ?? `new:${p.mode ?? "message"}:${p.originalId ?? ""}`}`;
+  `gentlemail:draft:${p.userId}:${p.mailboxId}:${id ?? `new:${p.mode ?? "message"}:${p.originalId ?? ""}${p.slot ? `:${p.slot}` : ""}`}`;
 
 function readLocal(key: string): Local | null {
   try {
@@ -119,6 +121,7 @@ const plainToHtml = (text: string) =>
     .join("");
 
 const same = (a: DraftFields | null, b: DraftFields | null) => JSON.stringify(a) === JSON.stringify(b);
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Wraps the compose fields; saves them as a draft while they change, and posts them to sendMessage. */
 export function ComposeForm({
@@ -147,7 +150,27 @@ export function ComposeForm({
   const [discarding, setDiscarding] = useState(false);
 
   // Mutable state the timers and page events read.
-  const live = useRef({ id: place?.id ?? null, version: place?.version ?? null, saved: null as DraftFields | null, busy: false, again: false, sending: false, retry: 0 });
+  // busy: a save or an upload is on its way; the next one waits for it, so both use the same draft.
+  // latest: what the form held at the last change, still readable once the form is gone.
+  const live = useRef({
+    id: place?.id ?? null,
+    version: place?.version ?? null,
+    saved: null as DraftFields | null,
+    latest: null as DraftFields | null,
+    busy: false,
+    again: false,
+    sending: false,
+    retry: 0,
+  });
+  /** Waits for the save or upload on its way, if any. */
+  const settle = async () => {
+    while (live.current.busy) await pause(50);
+  };
+  /** Waits its turn, then holds it: checked and taken in one step, so two uploads never both start. */
+  const claim = async () => {
+    while (live.current.busy) await pause(50);
+    live.current.busy = true;
+  };
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const ready = useRef(false);
 
@@ -233,6 +256,10 @@ export function ComposeForm({
         setTheirs(r.theirs);
         setState("conflict");
         return;
+      } else if (r.status === "deleted") {
+        // Deleted from the Drafts list: nothing is saved until the writer says to keep it.
+        setState("deleted");
+        return;
       } else if (r.status === "gone") {
         // Sent or discarded in another window: what's here becomes a new draft.
         adopt(null, null);
@@ -258,9 +285,10 @@ export function ComposeForm({
     // Before the page has settled (the editor filling itself in), nothing has changed yet.
     if (!place || !el || !ready.current || live.current.sending) return;
     const fields = fieldsOf(el);
+    live.current.latest = fields;
     if (same(fields, live.current.saved)) return;
     writeLocal(localKey(place, live.current.id), { fields, base: live.current.version, at: Date.now() });
-    if (state !== "conflict") {
+    if (state !== "conflict" && state !== "deleted") {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => save(), SAVE_AFTER_MS);
     }
@@ -308,13 +336,36 @@ export function ComposeForm({
     };
   }, [place, save]);
 
+  // Gone from the screen without Close (another page, a panel closed to make room, a new one on a
+  // phone): what was typed since the last save is saved, as the composer promises.
+  useEffect(() => {
+    const at = live.current;
+    return () => {
+      if (!place || at.sending) return;
+      void (async () => {
+        await settle();
+        const fields = at.latest;
+        if (!fields || same(fields, at.saved)) return;
+        try {
+          const r = await saveDraft({ mailboxId: place.mailboxId, id: at.id, version: at.version, mode: place.mode, originalId: place.originalId, fields });
+          if (r.status === "saved") writeLocal(localKey(place, at.id), null);
+        } catch {
+          // The browser keeps its copy.
+        }
+      })();
+    };
+    // Once, when the composer goes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (api)
     api.current = {
       flush: async () => {
         clearTimeout(timer.current);
         if (!place || live.current.sending) return live.current.id;
+        await settle();
         await save();
-        while (live.current.busy) await new Promise((r) => setTimeout(r, 50));
+        await settle();
         return live.current.id;
       },
     };
@@ -324,26 +375,32 @@ export function ComposeForm({
     setFileError(null);
     const total = [...files, ...list].reduce((n, f) => n + f.size, 0);
     if (total > FILES_LIMIT) return setFileError(t({ id: "errors.attachments_limit", message: "Attachments are limited to 25 MB in total." }));
+    setUploading((n) => n + list.length);
+    // The save on its way may be creating the draft: the files go on that one, not on a second.
+    await claim();
     const data = new FormData();
     data.set("mailbox_id", place.mailboxId);
     data.set("draft_id", live.current.id ?? "");
     data.set("mode", place.mode ?? "");
     data.set("original", place.originalId ?? "");
     for (const f of list) data.append("files", f);
-    setUploading((n) => n + list.length);
     let r: DraftResult;
     try {
       r = await addDraftFiles(data);
     } catch {
       r = { status: "error", error: t({ id: "drafts.upload_failed", message: "The file couldn't be added. Check your connection and try again." }) };
     }
+    live.current.busy = false;
     setUploading((n) => n - list.length);
     if (r.status === "saved") {
       if (!live.current.id) adopt(r.id, r.version);
       setFiles(r.files ?? []);
-      save();
     } else if (r.status === "error") setFileError(r.error);
+    else if (r.status === "deleted") setState("deleted");
     else if (r.status === "gone") setFileError(t({ id: "drafts.gone", message: "This draft was sent or discarded in another window." }));
+    // What was typed during the upload, and the files' draft, are saved now.
+    live.current.again = false;
+    if (r.status === "saved") save();
   };
 
   const removeFile = async (fileId: string) => {
@@ -392,11 +449,15 @@ export function ComposeForm({
     <form
       ref={form}
       className={cn(variant === "panel" ? "flex min-h-0 flex-1 flex-col" : "overflow-hidden rounded-lg border bg-card")}
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         clearTimeout(timer.current);
         live.current.sending = true;
-        send(new FormData(e.currentTarget));
+        const data = new FormData(e.currentTarget);
+        // A first save on its way gives the draft its id: sending then deletes it, instead of leaving a copy.
+        await settle();
+        if (place) data.set("draft_id", live.current.id ?? "");
+        send(data);
       }}
       onInput={changed}
       onChange={changed}
@@ -435,6 +496,28 @@ export function ComposeForm({
             }}
           >
             {t({ id: "drafts.keep_theirs", message: "The other one" })}
+          </Button>
+        </div>
+      )}
+      {state === "deleted" && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 border-b bg-amber-500/10 px-5 py-3 text-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1">
+          <span className="min-w-0 flex-1">{t({ id: "drafts.deleted_here", message: "This draft was deleted from Drafts. Nothing is saved until you keep it." })}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              if (!place || !live.current.id) return;
+              try {
+                await restoreDrafts({ mailboxId: place.mailboxId, ids: [live.current.id] });
+              } catch {
+                return setState("failed");
+              }
+              setState("saving");
+              save(true);
+            }}
+          >
+            {t({ id: "drafts.keep_it", message: "Keep it" })}
           </Button>
         </div>
       )}
@@ -557,12 +640,12 @@ export function SaveStatus({ state }: { state: SaveState }) {
         ? t({ id: "drafts.saved", message: "Saved" })
         : state === "failed"
           ? t({ id: "drafts.not_saved", message: "Not saved, trying again" })
-          : state === "conflict"
+          : state === "conflict" || state === "deleted"
             ? t({ id: "drafts.not_saved_conflict", message: "Not saved" })
             : "";
   const Icon = state === "saving" ? Loader2 : state === "saved" ? Check : state === "idle" ? null : CloudOff;
   return (
-    <span role="status" className={cn("inline-flex items-center gap-1.5 text-xs transition-colors", state === "failed" || state === "conflict" ? "text-destructive" : "text-muted-foreground")}>
+    <span role="status" className={cn("inline-flex items-center gap-1.5 text-xs transition-colors", state === "failed" || state === "conflict" || state === "deleted" ? "text-destructive" : "text-muted-foreground")}>
       {Icon && <Icon className={cn("size-3.5", state === "saving" && "motion-safe:animate-spin", state === "saved" && "motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in-0")} aria-hidden="true" />}
       {label}
     </span>

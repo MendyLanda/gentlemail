@@ -88,6 +88,23 @@ export const DiscardAsks: Story = {
   },
 };
 
+/** Deleted from the Drafts list in another window: nothing is saved until Keep it brings it back. */
+export const DeletedFromList: Story = {
+  args: { draft: { ...draft, id: "deleted-1", version: 2 } },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    await step("typing finds it deleted", async () => {
+      await userEvent.type(canvas.getByLabelText("Subject"), "Still here");
+      await expect(await canvas.findByText(/deleted from Drafts/, {}, { timeout: 5000 })).toBeVisible();
+    });
+    await step("Keep it saves it again", async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Keep it" }));
+      await expect(await canvas.findByText("Saved", {}, { timeout: 5000 })).toBeVisible();
+      await expect(canvas.queryByText(/deleted from Drafts/)).toBeNull();
+    });
+  },
+};
+
 /** Each state of the line next to Send. */
 export const SaveStates: StoryObj<typeof SaveStatus> = {
   render: () => (
@@ -96,6 +113,7 @@ export const SaveStates: StoryObj<typeof SaveStatus> = {
       <SaveStatus state="saved" />
       <SaveStatus state="failed" />
       <SaveStatus state="conflict" />
+      <SaveStatus state="deleted" />
     </div>
   ),
 };
