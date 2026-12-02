@@ -151,6 +151,11 @@
     visibility: hidden;
     clip-path: inset(0 0 100% 0);
   }
+  /* The sidebar holding the menu is a layer of its own (z-30): open, it rises over the messages
+     being written (z-40) and New message, so nothing sits on the menu. */
+  aside:has(> .nav-panel.is-open) {
+    z-index: 45;
+  }
   .nav-panel.is-open {
     visibility: visible;
     clip-path: inset(0);
@@ -175,6 +180,13 @@
       transition:
         clip-path 420ms cubic-bezier(0.7, 0, 0.2, 1),
         visibility 0s;
+    }
+    /* Closing, the sidebar stays over the messages until the menu has slid away. */
+    aside:has(> .nav-panel) {
+      transition: z-index 0s linear 420ms;
+    }
+    aside:has(> .nav-panel.is-open) {
+      transition: none;
     }
     .nav-panel .nav-item {
       opacity: 0;
